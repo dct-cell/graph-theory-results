@@ -1,0 +1,92 @@
+# Transversal numbers of longest paths and cycles
+
+[Paper](../lptlct.pdf) · [Lean entry point](LPTLCT.lean) · [Extremal functions](LPTLCT/Extremal.lean)
+
+The statements and proofs use Lean 4.35.0 and the mathlib revision pinned in
+`lake-manifest.json`. All theorem names below are in `LargeTransversals`.
+
+## Start with the question
+
+- [`no_uniform_bound`](LPTLCT.lean) negates a constant bound for all connected
+  graphs. Its statement uses simple paths and their lengths.
+- [`unbounded`](LPTLCT.lean) fixes a positive connectivity and a budget. For
+  every sufficiently large order it produces a bipartite graph of exactly that
+  connectivity. Every set within budget misses a longest path and a longest
+  cycle in that same graph.
+- [`bounds`](LPTLCT.lean) proves the logarithmic lower bound and the
+  $n^{7/18+\varepsilon}$ upper bound for every positive $\varepsilon$.
+  [`Extremal.order_spec`](LPTLCT/Extremal.lean) identifies the path parameter
+  with the least positive integer for which a set of exactly that size
+  always works.
+
+## Build
+
+With [elan](https://github.com/leanprover/elan) installed, open this directory
+and run
+
+```sh
+lake exe cache get
+lake --wfail build
+```
+
+The first command downloads the mathlib cache. The second compiles the
+project with warnings treated as errors. A minimal example in a separate
+Lean file in this project is
+
+```lean
+import LPTLCT
+
+#print LargeTransversals.LongestPath
+#check LargeTransversals.no_uniform_bound
+#print axioms LargeTransversals.bounds
+```
+
+## Replay the proofs
+
+The optional verifier requires Python 3 and its standard library. Starting
+from a fresh checkout, run
+
+```sh
+python3 verify.py --cache
+```
+
+This fetches the cache for the imported mathlib modules, builds the project,
+exports the transitive proof dependencies of 36 named theorems, checks the
+axiom list and calls `leanchecker --from-export`. Without `--cache` it skips
+the cache download. Add `--serial` to build one local module at a time on
+a machine with limited memory. The temporary export is removed on exit.
+
+The exported declarations use only `propext`, `Classical.choice` and
+`Quot.sound`. The proof of the auxiliary graph existence statement and the
+search and closing arguments are included.
+
+## Guide to the paper
+
+| Statement | File and declaration |
+| --- | --- |
+| Theorem 1.1, arbitrary intersecting families | [Upper.Main](LPTLCT/Upper/Main.lean) · `Upper.intersecting_upper` |
+| Connected and two-connected graphs | [LPTLCT](LPTLCT.lean) · `walk_upper`, `joint_upper_strict` |
+| Theorem 1.2, explicit order thresholds | [Lower.Parameters](LPTLCT/Lower/Parameters.lean) · `prescribed_lower`, `lower_bounds_full` |
+| Corollary 1.3 and the logarithmic bounds | [LPTLCT](LPTLCT.lean) · `fixed_connectivity` and [Lower.Parameters](LPTLCT/Lower/Parameters.lean) · `Lower.simultaneous` |
+| Connectivity four | [Lower.Main](LPTLCT/Lower/Main.lean) · `four_connected` |
+| Auxiliary graph of pairs | [Lower.AuxiliaryGraphs](LPTLCT/Lower/AuxiliaryGraphs.lean) · `Aux.exists_good` |
+| Dense and high-girth constructions | [Lower.Main](LPTLCT/Lower/Main.lean) · `Lower.dense_bound`, `Lower.girth_bound` |
+| Three contacts on a path | [Upper.Rail.ThreeContacts](LPTLCT/Upper/Rail/ThreeContacts.lean) · `Upper.Rail.three` |
+| Lemma 14.2, the exit lemma | [Upper.Conclusion](LPTLCT/Upper/Conclusion.lean) · `Upper.physical_endgame` |
+| Iteration of the exit lemma | [Upper.Search.Main](LPTLCT/Upper/Search/Main.lean) · `Upper.Search.noArms` |
+| Appendix A, matched paths | [Upper.Rail.Matching](LPTLCT/Upper/Rail/Matching.lean) · `Upper.Rail.bcps` |
+
+The lower bound uses [finite supports of genuine walks](LPTLCT/Lower/Foundation.lean).
+The ordinary parameters `lpt`, `lct` and `joint` are defined in
+[Lower.Parameters](LPTLCT/Lower/Parameters.lean). The theorem
+`lower_bounds_full` retains the edge and mixed ground sets and the multiple
+and fractional transversal statements. The degree and girth alternatives
+can use different graphs.
+
+For the upper bound, [Upper.Conclusion](LPTLCT/Upper/Conclusion.lean) defines
+`Upper.Exponent`. The predicate [`Upper.Deficit`](LPTLCT/Upper/Intersection.lean)
+with parameter zero permits paths longest between their specified ends and
+cycles longest in the ambient graph. [Upper.Main](LPTLCT/Upper/Main.lean)
+applies the iteration to the proved exit lemma. The resulting theorem
+needs no hypothesis about a search, a routing algorithm or a graph
+construction.

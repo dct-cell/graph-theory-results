@@ -111,7 +111,7 @@
       "configFile": "lakefile.toml"
     }
   ],
-  "name": "LowerBound",
+  "name": "LPTLCT",
   "lakeDir": ".lake",
   "fixedToolchain": false
 }

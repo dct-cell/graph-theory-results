@@ -28,7 +28,7 @@ public import Mathlib.Data.Nat.Log
 /-!
 # Large transversals of longest paths and cycles at prescribed connectivity
 
-Lean 4.35.0 with mathlib. This is a partial formalization of LowerBound.tex.
+Lean 4.35.0 with mathlib. The entry point for the lower bounds is LPTLCT.Lower.Main.
 The construction is adapted from the supplied manuscript
 “Transversals of longest paths and cycles in highly connected graphs”.
 
@@ -42,13 +42,10 @@ The construction is adapted from the supplied manuscript
 * The three parts of 08a–08c prove both assertions of the switching
   lemma for finite permutation systems, including loops and double edges.
 * Sections 11–13 isolate connectivity, girth, and the size estimates.
-* Sections 14–15 state the graph-theoretic input and derive the bounds.
-  The last graph theorems take an explicit argument of type Construction.
-  This file does not prove that argument. In particular it does not
-  construct the random auxiliary graphs, realize the traversals, or
-  verify the geometric hypotheses on all pieces of the assembled graph.
-* The commands at the end print axiom dependencies. They are not a
-  replacement for inspecting the assumptions in each theorem's type.
+* Section 14 specifies what must be built on the given number of vertices.
+  LPTLCT.Lower.Main constructs the graphs, including the auxiliary
+  networks, the vertex sets of the blocks and all local comparison data.
+  LPTLCT.Lower.Main derives the explicit order and logarithmic bounds.
 -/
 
 /-! ## 01  Pair labels and simultaneous multiple hitting -/
@@ -1529,13 +1526,13 @@ theorem exists_clear (fixed : L.fixedClear s) (bounds : L.ballBound s K)
     let ok := L.pool.filter (fun p => (L.graph p).Clear q)
     obtain ⟨p,hp,best⟩ := exists_min_image ok (fun p => (L.faults (q+1) p).card)
       ⟨w,mem_filter.mpr ⟨hw,good⟩⟩
-    obtain ⟨admitP,clear⟩ := mem_filter.mp hp
-    refine ⟨p,admitP,?_⟩
+    obtain ⟨inPool,clear⟩ := mem_filter.mp hp
+    refine ⟨p,inPool,?_⟩
     rintro t ⟨x,l,run,nd,hit,len⟩
-    obtain ⟨e,mov,mem⟩ := fixed p admitP x l run nd (List.length_pos_of_mem hit) (len.trans le)
+    obtain ⟨e,mov,mem⟩ := fixed p inPool x l run nd (List.length_pos_of_mem hit) (len.trans le)
     have candidates := card_le_card_sdiff_add_card (s:=L.group e) (t:=L.forbidden s p e)
     have size := long e mov
-    have small := bounds p admitP e mov
+    have small := bounds p inPool e mov
     obtain ⟨f,hf⟩ := card_pos.mp (show 0 < (L.group e \ L.forbidden s p e).card by omega)
     obtain ⟨allowed,away⟩ := mem_sdiff.mp hf
     have far : (L.graph p).Far s e f := by
@@ -1554,7 +1551,7 @@ theorem exists_clear (fixed : L.fixedClear s) (bounds : L.ballBound s K)
     have next : (L.graph p').Clear q := by
       intro a bad
       exact clear a (Network.back (clear.mono (Nat.sub_le q 1)) far (by omega : q ≤ s) bad)
-    exact (not_lt.mpr (best p' (mem_filter.mpr ⟨L.closed p admitP e mov f allowed,next⟩)))
+    exact (not_lt.mpr (best p' (mem_filter.mpr ⟨L.closed p inPool e mov f allowed,next⟩)))
       (card_lt_card fewer)
 
 end Lists
@@ -1953,8 +1950,8 @@ end Opening
 
 /-- The remaining graph-theoretic inputs from the construction.
 The cycle test uses the marked edge only in the absence of all defects.
-The path test for two terminals allows either loss of one large piece
-or closure of the ordinary portion to some cycle. -/
+Once two full terminal blocks are detected, the ordinary portion of
+a sufficiently long path must close to a cycle. -/
 structure BlockData (s : Scale) (G : SimpleGraph V) (L : Labelling V I) : Prop where
   orderI : Fintype.card I = s.m
   candidates : Candidates s G L
@@ -2727,10 +2724,9 @@ end LargeTransversals.Size
 /-!
 ## Finite graph statement and order thresholds
 
-This section gives a conditional reduction. It spells out the precise
-remaining existence hypotheses in Construction, without postulating
-an axiom. The graphs live on Fin n. There is no assumption about the
-transversal number of either family.
+The layouts record construction data on Fin n. They are produced by
+the proofs in LPTLCT.Lower.Main. The same local proof applies to the
+dense graph and to the sparse graph.
 -/
 namespace LargeTransversals
 open SimpleGraph Size Comparison
@@ -2789,21 +2785,6 @@ theorem Layout.result {s : Scale} {n d h C₀ : ℕ} (a : Layout s n d h)
     a.pieces.girth a.proper even,fromBlockData a.data a.subset a.keep,
     a.labelling, a.data.extremal a.subset a.keep a.seams⟩
 
-/-- Paper §§3–7 still have to supply these two finite layouts, including
-the local census for arbitrary competitors in §5. Their scale, number
-of labels and block weights are fixed, not existential parameters. -/
-structure Construction (C₀ : ℕ) : Prop where
-  large : 10^12 ≤ C₀
-  dense : ∀ (r k n : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k)
-    (ord : 8*(auxOrder C₀ r k)^3 ≤ n),
-    Nonempty (Layout (parameters C₀ r k n large hr hk ord) n
-      (width n (auxOrder C₀ r k) / 2) 0)
-  sparse : ∀ (r k n d h : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k)
-    (ord : 8*(auxOrder C₀ r k)^3 ≤ n),
-    max 3 r ≤ d → 4 ≤ h → h%2 = 0 →
-    10^6*r^2*(d-1)^(h-3) ≤ width n (auxOrder C₀ r k) →
-    Nonempty (Layout (parameters C₀ r k n large hr hk ord) n d h)
-
 namespace Size
 variable {r k n d h C₀ : ℕ}
 
@@ -2850,190 +2831,4 @@ lemma sparse_width (hr : 1 ≤ r) (hk : 1 ≤ k) (hd : 3 ≤ d)
 
 end Size
 
-variable {C₀ : ℕ}
-
-theorem dense_of_construction (data : Construction C₀)
-    (r k n : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k)
-    (large : base (24*C₀+43) r k ≤ n) :
-    ∃ d, n ≤ base (24*C₀+43) r k*d ∧ Example C₀ n r k d 0 := by
-  obtain ⟨w⟩ := data.dense r k n hr hk ((order_floor hr hk C₀).trans large)
-  exact ⟨_,dense_degree hr hk large, w.result (C₀:=C₀) rfl rfl⟩
-
-theorem girth_of_construction (data : Construction C₀)
-    (r k n d h : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k)
-    (hd : max 3 r ≤ d) (hh : 4 ≤ h) (ev : h%2 = 0)
-    (large : base (24*C₀+43) r k * (d-1)^(h-3) ≤ n) :
-    Example C₀ n r k d h := by
-  obtain ⟨order,cover⟩ := sparse_width hr hk (by omega) large
-  obtain ⟨w⟩ := data.sparse r k n d h hr hk order hd hh ev cover
-  exact w.result (C₀:=C₀) ev rfl
-
-theorem original_of_construction (data : Construction C₀)
-    (r k g n : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k) (hg : 1 ≤ g)
-    (large : (r+1)^((24*C₀+43)*(r^2*k+g)) ≤ n) :
-    Example C₀ n r k (max 3 r) g := by
-  obtain ⟨hf,ge,ev,_⟩ := round_girth hg
-  have ok := original_threshold (C:=24*C₀+43) (by omega) hr hg large
-  obtain ⟨G,s,kval,rval,ord,bc,conn,deg,girth,trans⟩ :=
-    girth_of_construction data r k n _ _ hr hk le_rfl hf ev ok
-  exact ⟨G,s,kval,rval,ord,bc,conn,deg, fun _ w hw => ge.trans (girth _ w hw),trans⟩
-
 end LargeTransversals
-
-/-! ## 15  The all-orders and logarithmic conclusions -/
-
-namespace LargeTransversals
-open Size Comparison
-
-variable {C₀ : ℕ}
-
-/-- The improved girth threshold for every positive g, even for g = 1, 2.
-The construction hypothesis is exactly the same as in the two main bounds. -/
-theorem forEveryGirth (data : Construction C₀)
-    (r k g n : ℕ) (hr : 1 ≤ r) (hk : 1 ≤ k) (hg : 1 ≤ g)
-    (size : (r+1)^((24*C₀+43)*r^2*k+g) ≤ n) :
-    Example C₀ n r k (max 3 r) g := by
-  obtain ⟨hh,ge,ev,cost⟩ := round_girth hg
-  have enough : base (24*C₀+43) r k * (max 3 r-1)^(evenGirth g-3) ≤ n := by
-    rw [pow_add] at size
-    apply le_trans _ size
-    exact Nat.mul_le_mul_left _ ((Nat.pow_le_pow_left (show max 3 r-1 ≤ r+1 by omega) _).trans
-      (Nat.pow_le_pow_right (by omega) cost))
-  obtain ⟨G,s,kval,rval,ord,bc,conn,deg,girth,trans⟩ :=
-    girth_of_construction data r k n _ _ hr hk le_rfl hh ev enough
-  exact ⟨G,s,kval,rval,ord,bc,conn,deg, fun _ w hw => ge.trans (girth _ w hw),trans⟩
-
-/-- A finite logarithmic lower bound at every order past the threshold.
-For fixed r and C₀ the denominator does not depend on n. The integer
-k is a common lower bound on girth and on the number of objects avoided. -/
-theorem logarithmic (data : Construction C₀) (r n : ℕ) (hr : 1 ≤ r)
-    (large : (r+1)^((24*C₀+43)*r^2+1) ≤ n) :
-    let k := Nat.log (r+1) n / ((24*C₀+43)*r^2+1)
-    1 ≤ k ∧ Example C₀ n r k (max 3 r) k := by
-  let c := (24*C₀+43)*r^2
-  let k := Nat.log (r+1) n / (c+1)
-  have loglarge : c+1 ≤ Nat.log (r+1) n :=
-    Nat.le_log_of_pow_le (by omega) large
-  have pos : 1 ≤ k := Nat.div_pos loglarge (by omega)
-  have hn : n ≠ 0 := (lt_of_lt_of_le (by positivity) large).ne'
-  refine ⟨pos,forEveryGirth data r k k n hr pos pos ?_⟩
-  apply Nat.pow_le_of_le_log hn
-  change c*k+k ≤ _
-  rw [← Nat.succ_mul]
-  exact Nat.mul_div_le _ _
-
-/-- Simultaneous choice of the growing parameter r=k. The finite budget
-also permits one to choose g=k in the sparse example. -/
-theorem growing (data : Construction C₀) (k n : ℕ) (hk : 1 ≤ k)
-    (large : (k+1)^((24*C₀+44)*k^3) ≤ n) :
-    (∃ d, n ≤ base (24*C₀+43) k k*d ∧ Example C₀ n k k d 0) ∧
-      Example C₀ n k k (max 3 k) k := by
-  have h : (24*C₀+43)*k^2*k+k ≤ (24*C₀+44)*k^3 := by
-    have hk3 : k ≤ k^3 := Nat.le_self_pow (by decide) _
-    linarith only [hk3]
-  have fit := (Nat.pow_le_pow_right (by omega : 0 < k+1) h).trans large
-  exact ⟨dense_of_construction data k k n hk hk
-    ((Nat.pow_le_pow_right (by omega) (Nat.le_add_right _ _)).trans fit),
-    forEveryGirth data k k k n hk hk hk fit⟩
-
-end LargeTransversals
-
-/-! ## 15a  Exact integer bounds for both statements of the abstract -/
-
-namespace LargeTransversals
-open Size
-variable {C₀ : ℕ}
-
-/-- Exact integer form of the two estimates in the abstract, with ε = 1/B.
-For every larger ε take B large enough. The dense and sparse witnesses
-are not required to be the same graph. -/
-theorem abstract_bounds (data : Construction C₀) (r B n : ℕ)
-    (hr : 1 ≤ r) (hb : 2 ≤ B)
-    (large : (r+1)^((24*C₀+43)*r^2*B) ≤ n) :
-    let k := Nat.log (r+1) n / ((24*C₀+43)*r^2*B)
-    let d := max 3 r
-    1 ≤ k ∧
-    (∃ d₀, n^(B-1) ≤ d₀^B ∧ Example C₀ n r k d₀ 0) ∧
-      ∃ g, n^(B-1) < (d-1)^(g*B) ∧ Example C₀ n r k d g := by
-  let C := 24*C₀+43
-  let k := Nat.log (r+1) n / (C*r^2*B)
-  let N := base C r k
-  let d := max 3 r
-  let q := d-1
-  have hq : 2 ≤ q := by unfold q d; omega
-  have logSize : C*r^2*B ≤ Nat.log (r+1) n := Nat.le_log_of_pow_le (by omega) large
-  have hk : 1 ≤ k := Nat.div_pos logSize (by unfold C; positivity)
-  have hn : 0 < n := lt_of_lt_of_le (by positivity) large
-  have pos : 0 < N := by unfold N base; positivity
-  have power : N^B ≤ n := by
-    unfold N base
-    rw [← pow_mul,show C*r^2*k*B=C*r^2*B*k by ring]
-    exact Nat.pow_le_of_le_log hn.ne' (Nat.mul_div_le _ _)
-  have dN : q ≤ N := by
-    have low : 1 ≤ C*r^2*k := by change 0 < C*r^2*k; unfold C; positivity
-    exact le_trans (by unfold q d; omega : q ≤ r+1)
-      (by simpa only [pow_one,N,base] using Nat.pow_le_pow_right (by omega : 0 < r+1) low)
-  have room : N*q ≤ n := by
-    calc
-      _ ≤ N*N := Nat.mul_le_mul_left N dN
-      _ = N^2 := (sq N).symm
-      _ ≤ N^B := Nat.pow_le_pow_right pos hb
-      _ ≤ _ := power
-  have hd : N ≤ n := le_trans (Nat.le_self_pow (by omega : B ≠ 0) N) power
-  have exp : B-1+1=B := by omega
-  obtain ⟨d₀,deg,dense⟩ := dense_of_construction data r k n hr hk hd
-  refine ⟨hk,⟨d₀,?_,dense⟩,?_⟩
-  · apply Nat.le_of_mul_le_mul_left _ hn
-    calc
-      n*n^(B-1) = n^B := by rw [← pow_succ',exp]
-      _ ≤ (N*d₀)^B := Nat.pow_le_pow_left deg _
-      _ = N^B*d₀^B := mul_pow _ _ _
-      _ ≤ n*d₀^B := Nat.mul_le_mul_right _ power
-  let g := Nat.log q (n/N) + 1
-  have logPos : 1 ≤ Nat.log q (n/N) := by
-    apply Nat.le_log_of_pow_le hq
-    rw [pow_one,Nat.le_div_iff_mul_le pos,Nat.mul_comm]
-    exact room
-  have budget : N*q^(evenGirth g-3) ≤ n := by
-    rw [Nat.mul_comm]
-    apply (Nat.le_div_iff_mul_le pos).mp
-    apply Nat.pow_le_of_le_log (Nat.div_pos hd pos).ne'
-    unfold evenGirth g
-    omega
-  obtain ⟨hf,ge,ev,_⟩ := round_girth (show 1 ≤ g by unfold g; omega)
-  obtain ⟨G,s,kval,rval,ord,bc,conn,deg',girth,trans⟩ :=
-    girth_of_construction data r k n d (evenGirth g) hr hk le_rfl hf ev budget
-  refine ⟨g,?_,G,s,kval,rval,ord,bc,conn,deg',fun _ w hw => ge.trans (girth _ w hw),trans⟩
-  have hi : n < N*q^g := by
-    rw [Nat.mul_comm,← Nat.div_lt_iff_lt_mul pos]
-    exact Nat.lt_pow_succ_log_self hq _
-  change n^(B-1) < q^(g*B)
-  apply Nat.lt_of_mul_lt_mul_left
-  calc
-    n*n^(B-1) = n^B := by rw [← pow_succ',exp]
-    _ < (N*q^g)^B := Nat.pow_lt_pow_left hi (by omega)
-    _ = N^B*q^(g*B) := by rw [mul_pow,pow_mul]
-    _ ≤ n*q^(g*B) := Nat.mul_le_mul_right _ power
-
-end LargeTransversals
-
-/-! ## Dependency check -/
-#print axioms LargeTransversals.Pairs.completeFamily_exact
-#print axioms LargeTransversals.Switching.Lists.exists_clear
-#print axioms LargeTransversals.Switching.Lists.conditional_count
-#print axioms LargeTransversals.Tours.Change.bound
-#print axioms LargeTransversals.Comparison.Terminal.all_large
-#print axioms LargeTransversals.fromBlockData
-#print axioms LargeTransversals.BlockData.extremal
-#print axioms LargeTransversals.Connectivity.equality
-#print axioms LargeTransversals.Girth.ball_bound
-#print axioms LargeTransversals.Girth.lists_fit
-#print axioms LargeTransversals.Girth.Pieces.girth
-#print axioms LargeTransversals.Size.fit
-#print axioms LargeTransversals.dense_of_construction
-#print axioms LargeTransversals.girth_of_construction
-#print axioms LargeTransversals.original_of_construction
-#print axioms LargeTransversals.forEveryGirth
-#print axioms LargeTransversals.logarithmic
-#print axioms LargeTransversals.growing
-#print axioms LargeTransversals.abstract_bounds
