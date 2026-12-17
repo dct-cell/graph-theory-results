@@ -84,15 +84,6 @@ theorem prune_scaled (E : Table V m) (a b c : ℕ) (_pos : 0 < c)
     rw [← gone,mul_add] at compare
     omega
 
-theorem prune (E : Table V m) (a b : ℕ)
-    (cheap : a*(rows E).card + b*(gates E).card < E.card) :
-    ∃ H ⊆ E, H.Nonempty ∧
-      E.card ≤ H.card + (a*(rows E).card + b*(gates E).card) ∧
-      (∀ i ∈ rows H, a ≤ (terms H i).card) ∧
-      (∀ y ∈ gates H, b ≤ (parents H y).card) := by
-  simpa only [one_mul] using
-    prune_scaled E a b 1 (by decide) (by simpa only [one_mul] using cheap)
-
 end Table
 
 end LargeTransversals.Upper.Physical

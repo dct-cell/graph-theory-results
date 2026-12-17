@@ -83,9 +83,8 @@ section
 
 /-! # Closing at a variable exponent
 
-The same maximal block is used for the short chains and the direct
-triples. The constant and exponent in the ordered detour estimate are
-both chosen for the present k, before fixing the graph and the table.
+The coefficient in the three-contact estimate is chosen for the
+present k before fixing the graph or its receiving table.
 -/
 
 namespace LargeTransversals.Upper.Poly
@@ -94,27 +93,7 @@ open Finset SimpleGraph Physical Physical.CubeGain
 theorem closing_of_large {ξ : ℝ} {k : ℕ} (g : Rate.Large ξ k) :
     CubeGain.Closing ξ k := by
   obtain ⟨c₀,q,rail⟩ := closing_rail g
-  intro V _ _ G F D H W P J m s L b T r₀ Δ R A C x X e Z cov inside attached many
-    d base dj cy order lo hi table
-  have nc := (circumference_le_card G J).trans (card_le_univ _)
-  obtain ⟨v,a⟩ := q.measure order (card_le_univ P) nc lo hi
-  obtain ⟨budget,price⟩ := q.short table a
-  have heavy := X.heavy_cube (cov W (Subset.refl _)) many budget rail d cy base
-    (inside W (Subset.refl _)) dj (attached W (Subset.refl _) _) price
-  obtain ⟨room,excess⟩ := q.triple_size table a
-  have full := cov W (Subset.refl _)
-  obtain ⟨gate,inj,mem,⟨cables⟩⟩ := X.long_cables full many
-    (q.width a) (q.degree table a) room heavy (q.dirty table a)
-  obtain ⟨back⟩ := attached W (Subset.refl _) _ gate inj mem (by
-    intro y _
-    suffices #{z : Fin (triples ξ k) × Fin 3 | gate z.1 z.2 ∈ ({y} : Finset V)} ≤ 1
-      from this.trans (by decide)
-    apply card_le_one.mpr
-    intro i hi j hj
-    exact inj ((mem_singleton.mp (mem_filter.mp hi).2).trans
-      (mem_singleton.mp (mem_filter.mp hj).2).symm))
-  exact excess.not_ge (cables.bound back rail d cy base dj full.block
-    (inside W (Subset.refl _)) full.away)
+  exact q.closing rail
 
 end LargeTransversals.Upper.Poly
 
@@ -216,8 +195,6 @@ bound. The factor from the first-arrival count is included in D.
 namespace LargeTransversals.Upper.Poly
 open Filter Real Search
 
-private theorem room_of_le {a b : ℕ} (h : 10^6 * (a + 1) ≤ b) : a + 1 + 1 ≤ b := by omega
-
 theorem eventually_quota : ∀ᶠ k : ℕ in atTop, Cube.Quota (slack k) k := by
   filter_upwards [eventually_ge_atTop (1000000000:ℕ), Form.eventually 1,
     ArmNumbers.eventually_logK_ge 3072000003072,
@@ -237,7 +214,7 @@ theorem eventually_quota : ∀ᶠ k : ℕ in atTop, Cube.Quota (slack k) k := by
     rw [slack,div_le_iff₀ pos]
     linarith only [cost]
   refine quota_of_log sp small hk (fun l h => (scale l h).1) ?_
-  have step := room_of_le D_room
+  have step := D_room
   have power : (k:ℝ)^(η (slack k)) = (logK k:ℝ)^D := by
     rw [← rpow_natCast,rpow_def_of_pos (zero_lt_one.trans base),
       rpow_def_of_pos (zero_lt_one.trans logbig),η,slack]

@@ -1066,7 +1066,7 @@ theorem Valid.search_stage (q : A.Valid) (fit : A.Fits F r u h₀)
     (fam : Intersecting F) (fits : r.Fits m loss volume)
     (sub : fixed ⊆ A.stations) (mode : A.Mode r fixed exc)
     (ex : Exclusion t A.labels A.W A.pool A.key A.D A.R fixed A.block A.T A.g A.Z exc)
-    (st : Stage A.cfg A.barriers A.W A.g z.t frame old ini rev z.d.length cap k)
+    (st : Stage A.cfg A.barriers A.W A.g z.t frame old true rev z.d.length cap k)
     (D_eq : A.D = z.d.support.toFinset) (factor : Form.factor k 1 ≤ r.factor)
     (real : Inherit.Realization z K cap j frame)
     (gain : 4*((z.hi-z.lo)+12*K*cap+12*cap+σ) < z.d.length) :

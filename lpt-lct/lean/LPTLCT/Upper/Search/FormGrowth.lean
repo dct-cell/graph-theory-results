@@ -126,39 +126,14 @@ namespace LargeTransversals.Upper.Search.Form
 
 open Finset Pattern
 
-abbrev Triple := Bool × Bool × Bool
-abbrev ColColor := Triple × Triple × Triple
-abbrev RowColor (n : ℕ) := Fin n → Fin n → Triple
+/-- Forty rows and two columns suffice for the contact test. -/
+def localFactor (d : ℕ) : ℕ := 3*(2*d+1)^40
 
-/-- Sizes before the successive restrictions. Their existence uses no graph parameters. -/
-structure Widths where
-  cols : ℕ
-  rows : ℕ
-  free : ℕ
-  groups : ℕ
-  colsMany : Ramsey.R ColColor 4 ≤ cols
-  rowsMany : Ramsey.R (RowColor cols) 6 ≤ rows
-  freeMany : Ramsey.R (Bool × Bool) (rows + 2*cols + 2) ≤ free
-  groupsMany : Ramsey.R Bool (3*free + 2) ≤ groups
-
-theorem widths_exist : Nonempty Widths := by
-  let c := Ramsey.R ColColor 4
-  let r := Ramsey.R (RowColor c) 6
-  let f := Ramsey.R (Bool × Bool) (r + 2*c + 2)
-  exact ⟨⟨c, r, f, Ramsey.R Bool (3*f + 2), le_rfl, le_rfl, le_rfl, le_rfl⟩⟩
-
-def widths : Widths := Classical.choice widths_exist
-
-def localFactor (d : ℕ) : ℕ := (widths.cols+1)*(2*d+1)^widths.groups
-
-/-- Number of eligible parents required in a separated subproblem. -/
-def reserve (μ : ℕ) : ℕ := (widths.rows*widths.cols)*(μ+1)+1
+def reserve (μ : ℕ) : ℕ := μ+1
 
 def demand (d μ : ℕ) : ℕ := reserve μ * d + 1
 
-/-- Uniform loss for both versions of the estimate. -/
-def factor (d μ : ℕ) : ℕ :=
-  1 + 2*d*localFactor d + 4*d^2*demand d μ*localFactor d
+def factor (d _μ : ℕ) : ℕ := 1 + 2*d*localFactor d
 
 /-- The order of the rail when it is opened at q. -/
 def turn (N q x : ℕ) : ℕ := if x < q then N+x else x
@@ -210,7 +185,7 @@ def Ready (z : Scene) (X : Finset ℕ) (d μ : ℕ) (initial : Bool) : Prop :=
     Set.InjOn z.detour ((X.biUnion z.parents : Finset ℕ) : Set ℕ)
 
 /-- A forbidden matrix. Only one entry is needed from each selected row.
-The separation and the six comparisons refer to the rotated rail. -/
+The separation and the comparisons refer to the rotated rail. -/
 structure Witness (z : Scene) (M : Edges) (initial : Bool) (N : ℕ) where
   l : Pattern.Layout
   y : Matrix
@@ -227,12 +202,12 @@ structure Witness (z : Scene) (M : Edges) (initial : Bool) (N : ℕ) where
   clean : ∀ i j, i ≠ j → ∀ a b, y j b ∉ z.owner (t i a)
   base : initial = true → p = y
   eligible : initial = false → ∀ i a, p i a ∈ z.parents (y i a)
-  distinct : initial = false → Function.Injective (fun e : Fin 6 × Fin 3 => p e.1 e.2)
+  distinct : initial = false → Function.Injective (fun e : Fin 4 × Fin 2 => p e.1 e.2)
   free : initial = false → ∀ i a j b, p i a ∉ z.prior (t j b)
   gateTurn : rotate N q y = y
   parentTurn : ∀ i a j b, rotate N q p i a < rotate N q p j b ↔ p i a < p j b
   contactTurn : ∀ i a j b, rotate N q t i a < rotate N q t j b ↔ t i a < t j b
-  shapes : ∃ sp sd inc, ArrayFits l sp sd inc
+  certificate : ∃ q₀ : Plan, q₀.Good l
     (rotate N q y) (rotate N q p) (fun i a => z.detour (p i a)) (rotate N q t)
 
 def Estimate (z : Scene) (X : Finset ℕ) (M : Edges) (d μ : ℕ) (initial : Bool) : Prop :=
@@ -253,23 +228,22 @@ noncomputable section
 /-!
 # Uniform logarithmic cost of the first-arrival estimate
 
-All Ramsey sizes are fixed natural numbers. Once the binary logarithm
-exceeds those constants, a quadratic number of parent options suffices,
-uniformly in every subproblem and generation.
+The exponent comes from the number of groups in the excluded grid
+and one binary split between labels and receivers.
 -/
 
 namespace LargeTransversals.Upper.Search.Form
 
 open Filter
 
-def exponent : ℕ := 3*widths.groups + 10
+def exponent : ℕ := 42
 
 theorem depth {n k : ℕ} (h : n ≤ k^3) : n < 2^(3*logK k) := by
   have hk : k < 2^logK k := Nat.lt_pow_succ_log_self (by decide) k
   rw [Nat.mul_comm,pow_mul]
   exact h.trans_lt (Nat.pow_lt_pow_left hk (by decide))
 
-theorem scale {L d μ : ℕ} (big : 4 ≤ L) (col : widths.cols+1 ≤ L)
+theorem scale {L d μ : ℕ} (big : 4 ≤ L) (col : 1+8*(3*9^40) ≤ L)
     (supply : 4*reserve μ+1 ≤ L) (h : d ≤ 4*L) :
     factor d μ ≤ L^exponent ∧ demand d μ ≤ L^2 := by
   have pos : 0 < L := by omega
@@ -285,42 +259,21 @@ theorem scale {L d μ : ℕ} (big : 4 ≤ L) (col : widths.cols+1 ≤ L)
       _ = (4*reserve μ+1)*L := by
         rw [Nat.add_mul, Nat.one_mul, ← Nat.mul_assoc, Nat.mul_comm (reserve μ)]
       _ ≤ _ := Nat.mul_le_mul_right _ supply
-  have base : 2*d+1 ≤ L^3 := by
-    rw [pow_succ']
-    have nz := Nat.pow_pos (n := 2) pos
-    exact le_trans (show 2*d+1 ≤ 3*L^2 by omega) (Nat.mul_le_mul_right _ (by omega))
-  let g := 3*widths.groups
-  have local_le : localFactor d ≤ L^(g+1) := by
-    unfold localFactor g
-    rw [pow_succ' L, pow_mul]
-    exact Nat.mul_le_mul col (Nat.pow_le_pow_left base _)
-  have low : 2*d*localFactor d ≤ L^(g+8) := by
-    calc
-      _ ≤ L*L^2*L^(g+1) :=
-        Nat.mul_le_mul (Nat.mul_le_mul (by omega) hd) local_le
-      _ = L^(3+(g+1)) := by rw [pow_add L 3, pow_succ' L 2]
-      _ ≤ _ := Nat.pow_le_pow_right pos (by omega)
-  have high : 4*d^2*demand d μ*localFactor d ≤ L^(g+8) := by
-    calc
-      _ ≤ L*(L^2)^2*L^2*L^(g+1) :=
-        Nat.mul_le_mul (Nat.mul_le_mul
-          (Nat.mul_le_mul big (Nat.pow_le_pow_left hd _)) option) local_le
-      _ = L^(g+8) := by
-        rw [← pow_mul, ← pow_succ', ← pow_add, ← pow_add]
-        congr 1
-        omega
+  have local_le : localFactor d ≤ 3*9^40*L^40 := by
+    rw [mul_assoc,← mul_pow]
+    exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)
   refine ⟨?_,option⟩
-  unfold factor
-  have one : 1 ≤ L^(g+8) := Nat.pow_pos pos
+  have one : 1 ≤ L^41 := Nat.pow_pos pos
   calc
-    _ ≤ 3*L^(g+8) := by omega
-    _ ≤ L*L^(g+8) := Nat.mul_le_mul_right _ (by omega)
-    _ = L^(g+9) := (pow_succ' L (g+8)).symm
-    _ ≤ L^exponent := Nat.pow_le_pow_right pos (Nat.le_succ _)
+    factor d μ ≤ L^41 + 2*(4*L)*(3*9^40*L^40) :=
+      Nat.add_le_add one (Nat.mul_le_mul (Nat.mul_le_mul_left 2 h) local_le)
+    _ = (1+8*(3*9^40))*L^41 := by rw [pow_succ L 40]; ring
+    _ ≤ L*L^41 := Nat.mul_le_mul_right _ col
+    _ = L^exponent := (pow_succ' L 41).symm
 
 theorem eventually (μ : ℕ) : ∀ᶠ k : ℕ in atTop, ∀ d ≤ 4*logK k,
     factor d μ ≤ logK k^exponent ∧ demand d μ ≤ logK k^2 := by
-  let C := 4 + (widths.cols+1) + (4*reserve μ+1)
+  let C := 4 + (1+8*(3*9^40)) + (4*reserve μ+1)
   filter_upwards [eventually_ge_atTop (2^C)] with k hk d hd
   have big : C ≤ logK k :=
     (Nat.le_log_of_pow_le (by decide : 1 < 2) hk).trans (Nat.le_succ _)

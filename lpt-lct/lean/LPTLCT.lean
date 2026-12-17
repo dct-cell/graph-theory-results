@@ -17,7 +17,9 @@ Extremal.order_spec proves the exact-cardinality formulation for paths.
 
 ## Main entry points
 
-* OriginalQuestion.answer: the least positive sizes for paths and cycles.
+* OriginalQuestion.explicit_answer: the two least positive sizes, with
+  10^14 as a common power of the logarithm.
+* OriginalQuestion.answer: the version with an existential exponent.
 
 * polylog_bounds: the logarithmic lower bound and the cube-root upper
   bound up to a fixed power of the logarithm.
@@ -300,13 +302,14 @@ theorem cycle_size {n : ℕ} (pos : 1 ≤ Extremal.C n) :
 
 /-- The two least positive sizes in the original question, with a
 logarithmic lower bound and the polynomial upper bound up to logarithms. -/
-theorem answer :
-    ∃ c : ℝ, 0 < c ∧ ∃ b : ℕ, 0 < b ∧ ∀ᶠ n : ℕ in atTop,
+theorem explicit_answer :
+    ∃ c : ℝ, 0 < c ∧ ∀ᶠ n : ℕ in atTop,
       ∃ t s : ℕ, LeastPositive (ForPaths n) t ∧ LeastPositive (ForCycles n) s ∧
       c * Real.log n ≤ min (t:ℝ) (s:ℝ) ∧
-      max (t:ℝ) (s:ℝ) ≤ (n:ℝ)^(1/3:ℝ) * (Real.log n)^b := by
-  obtain ⟨c,hc,b,hb,up⟩ := polylog_bounds
-  refine ⟨c,hc,b,hb,?_⟩
+      max (t:ℝ) (s:ℝ) ≤ (n:ℝ)^(1/3:ℝ) * (Real.log n)^(10^14 : ℕ) := by
+  obtain ⟨c,hc,lower⟩ := Extremal.lower
+  have up := lower.and Poly.explicit_upper.1.orders
+  refine ⟨c,hc,?_⟩
   filter_upwards [up,eventually_ge_atTop 2] with n both hn
   have hlog : 0 < Real.log (n:ℝ) := Real.log_pos (by exact_mod_cast hn)
   have realpos : 0 < (Extremal.C n:ℝ) :=
@@ -314,8 +317,17 @@ theorem answer :
   have pos : 0 < Extremal.C n := by exact_mod_cast realpos
   exact ⟨_,_,path_size (by omega),cycle_size pos,both⟩
 
+theorem answer :
+    ∃ c : ℝ, 0 < c ∧ ∃ b : ℕ, 0 < b ∧ ∀ᶠ n : ℕ in atTop,
+      ∃ t s : ℕ, LeastPositive (ForPaths n) t ∧ LeastPositive (ForCycles n) s ∧
+      c * Real.log n ≤ min (t:ℝ) (s:ℝ) ∧
+      max (t:ℝ) (s:ℝ) ≤ (n:ℝ)^(1/3:ℝ) * (Real.log n)^b := by
+  obtain ⟨c,hc,h⟩ := explicit_answer
+  exact ⟨c,hc,10^14,by decide,h⟩
+
 end LargeTransversals.OriginalQuestion
 
+#print axioms LargeTransversals.OriginalQuestion.explicit_answer
 #print axioms LargeTransversals.OriginalQuestion.answer
 #print axioms LargeTransversals.bounds
 #print axioms LargeTransversals.common_upper

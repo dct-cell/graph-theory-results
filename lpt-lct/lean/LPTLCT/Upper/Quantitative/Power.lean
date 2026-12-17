@@ -53,9 +53,8 @@ def Cubic (b : ℕ) : Prop :=
       Intersecting F → (∀ A ∈ F, Deficit G A 0) →
       (τ F)^3 < Fintype.card V * (logK (Fintype.card V))^b
 
-theorem cube_of_iteration (ok : NoArms.{0}) : ∃ b : ℕ, Cubic b := by
-  obtain ⟨b,eb⟩ : ∃ b : ℕ, b = 10^8*D := ⟨_,rfl⟩
-  refine ⟨b,?_⟩
+/-- The integer form retains the explicit logarithmic exponent. -/
+theorem fixed_cubic (ok : NoArms.{0}) : Cubic (10^8*D) := by
   obtain ⟨B,ready⟩ := eventually_atTop.mp ((no_small ok).and eventually_regular)
   refine ⟨B^3+1,?_⟩
   intro V _ _ n G F inter opt
@@ -65,11 +64,13 @@ theorem cube_of_iteration (ok : NoArms.{0}) : ∃ b : ℕ, Cubic b := by
     exact lt_of_lt_of_le ((Nat.pow_le_pow_left low.le 3).trans_lt n)
       (Nat.le_mul_of_pos_right _ (Nat.pow_pos nz))
   obtain ⟨no,r⟩ := ready _ high
-  have eq : ((τ F):ℝ)^slack (τ F) = (logK (τ F):ℝ)^b := by
-    rw [eb]
+  have eq : ((τ F):ℝ)^slack (τ F) = (logK (τ F):ℝ)^(10^8*D) := by
     exact at_power (τ F) _ D r.big (Nat.succ_pos _)
   exact precise (lt_of_lt_of_le (by decide : 0 < 2) r.big) less
     (lt_of_not_ge (no G F rfl inter opt)) eq
+
+theorem cube_of_iteration (ok : NoArms.{0}) : ∃ b : ℕ, Cubic b :=
+  ⟨_,fixed_cubic ok⟩
 
 end LargeTransversals.Upper.Poly
 
@@ -105,17 +106,17 @@ noncomputable section
 /-!
 # Passing from the cubic inequality to the bound in natural logarithms
 
-The binary digit count is eventually at most the cube of the natural
-logarithm. Taking cube roots therefore preserves the integer exponent
-of the logarithmic factor, including the case of exponent zero.
+For large n, the square of the natural logarithm dominates the
+number of binary digits. Taking cube roots leaves room for a
+further logarithmic factor in the packing estimate.
 -/
 
 namespace LargeTransversals.Upper.Poly
 
 open Real Filter Search
 
-private theorem digits_le_cube {n : ℕ} (hn : 1 ≤ n) (high : 2 ≤ Real.log n) :
-    (logK n : ℝ) ≤ (Real.log n)^3 := by
+private theorem digits_le_square {n : ℕ} (hn : 1 ≤ n) (high : 4 ≤ Real.log n) :
+    (logK n : ℝ) ≤ (Real.log n)^2 := by
   have half : (1:ℝ) / 2 ≤ Real.log 2 := by
     have h := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < (2:ℝ)⁻¹)
     rw [Real.log_inv] at h
@@ -126,11 +127,9 @@ private theorem digits_le_cube {n : ℕ} (hn : 1 ≤ n) (high : 2 ≤ Real.log n
   rw [Real.log_pow] at raw
   have binary := (mul_le_mul_of_nonneg_left half
     (Nat.cast_nonneg (α:=ℝ) (Nat.log 2 n))).trans raw
-  have sq : 4 ≤ (Real.log n)^2 := by nlinarith only [high]
-  have cube := mul_le_mul_of_nonneg_right sq (by linarith : 0 ≤ Real.log n)
   unfold logK
   push_cast
-  linarith only [binary,cube,high]
+  nlinarith only [binary,high]
 
 private theorem curve_cube (b : ℕ) (x : ℝ) (nonneg : 0 ≤ x) :
     (curve b x)^3 = x * ((Real.log x)^3)^b := by
@@ -140,26 +139,32 @@ private theorem curve_cube (b : ℕ) (x : ℝ) (nonneg : 0 ≤ x) :
   rw [curve,mul_pow,root,← pow_mul,← pow_mul,Nat.mul_comm b]
 
 /-- A strict cubic bound implies the uniform estimate in natural logarithms. -/
-theorem to_curve {b : ℕ} (c : Cubic b) : Estimate b := by
+theorem to_curve_of_le {a b : ℕ} (c : Cubic b) (le : 2*b ≤ 3*a) : Estimate a := by
   obtain ⟨N,bound⟩ := c
   obtain ⟨n₀,big⟩ := eventually_atTop.mp
-    ((Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ge_atTop 2)
+    ((Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ge_atTop 4)
   refine ⟨max N (max 1 n₀),?_⟩
   intro V _ _ size G F inter opt
   obtain ⟨large,more⟩ := max_le_iff.mp size
   obtain ⟨one,logSize⟩ := max_le_iff.mp more
   let n := Fintype.card V
-  have high : 2 ≤ Real.log n := big n logSize
+  have high : 4 ≤ Real.log n := big n logSize
   have h : (τ F:ℝ)^3 < (n:ℝ) * (logK n:ℝ)^b := by
     exact_mod_cast bound large G F inter opt
-  have cubed : (τ F:ℝ)^3 < (curve b n)^3 := by
+  have cubed : (τ F:ℝ)^3 < (curve a n)^3 := by
     rw [curve_cube _ _ (Nat.cast_nonneg _)]
-    exact h.trans_le (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (Nat.cast_nonneg _) (digits_le_cube one high) b) (Nat.cast_nonneg _))
-  have nonneg : 0 ≤ curve b n :=
+    apply h.trans_le
+    refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+    apply le_trans (pow_le_pow_left₀ (Nat.cast_nonneg _) (digits_le_square one high) b)
+    rw [← pow_mul,← pow_mul]
+    exact pow_le_pow_right₀ (by linarith) le
+  have nonneg : 0 ≤ curve a n :=
     mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _) (pow_nonneg (by linarith) _)
   by_contra! le
   exact cubed.not_ge (pow_le_pow_left₀ nonneg le 3)
+
+theorem to_curve {b : ℕ} (c : Cubic b) : Estimate b :=
+  to_curve_of_le c (by omega)
 
 /-- Every fixed power of the logarithm is eventually absorbed by any
 prescribed positive exponent loss. -/

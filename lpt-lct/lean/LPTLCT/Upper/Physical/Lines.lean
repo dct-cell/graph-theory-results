@@ -1,7 +1,6 @@
 module
 
 public import LPTLCT.Upper.Search.Interface
-public import LPTLCT.Upper.Prices
 
 @[expose] public section
 
@@ -11,60 +10,19 @@ noncomputable section
 
 namespace LargeTransversals.Upper.Physical
 open SimpleGraph Finset
+/-! ## A short linkage in each row
 
-/-! ## Local line data for the physical argument
+We use the disjoint paths supplied by the row. Their total order away
+from their ends is bounded by the size of the row region. -/
 
-All selected connections are paths of the ambient graph. Prices are
-required to satisfy the overlap inequalities on the relevant zone
-only, so a row never receives an artificial shortcut through the
-transmitting region of another row.
--/
+variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
+    {F : Set (Finset V)} {D : Finset V} {m s L b T : ℕ}
 
-variable {V : Type*}
-
-/-- Restriction of the edges of G to a set U, on the same vertex type. -/
-def zone (G : SimpleGraph V) (U : Finset V) : SimpleGraph V where
-  Adj x y := G.Adj x y ∧ x ∈ U ∧ y ∈ U
-  symm := ⟨fun _ _ h => ⟨h.1.symm,h.2.2,h.2.1⟩⟩
-  loopless := ⟨fun _ h => h.1.ne rfl⟩
-
-variable [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {D A B : Finset V} {m s L b T : ℕ}
-
-/-- The standard integral price certificate transported to the ambient
-graph. Tightness is along the line in the direction from A to B. -/
-structure LocalPrices (U : Finset V) (lines : Linkage G A B b) where
-  price : V → ℕ
-  lo : V → ℕ
-  hi : V → ℕ
-  value : ℕ
-  width : ∀ v, hi v = lo v + (1 + price v)
-  off : ∀ v, v ∉ lines.verts → price v = 0
-  source : ∀ x ∈ A, lo x = 0
-  sink : ∀ y ∈ B, value ≤ hi y
-  overlap : ∀ {x y}, x ∈ U → y ∈ U → G.Adj x y → lo y ≤ hi x
-  tight : ∀ j, (lines.link j).p.support.IsChain (fun x y => hi x = lo y)
-  finish : ∀ j, hi (lines.link j).y = value
-  link_cost : ∀ j, ∑ v ∈ (lines.link j).verts, (1 + price v) = value
-  duality : lines.verts.card + ∑ v, price v = b * value
-
-/-- A system of b priced lines per row, retained throughout classification. -/
+/-- Each row supplies b links of order at most T. -/
 structure LineFamily (R : Search.Field G F D m s L) (b T : ℕ) where
   lines : ∀ i, Linkage G (R.row i).A (R.row i).exits b
   via : ∀ i j, ((lines i).link j).verts ⊆ (R.row i).C ∪ {((lines i).link j).y}
-  cost : ∀ i, LocalPrices ((R.row i).C ∪ (R.row i).exits) (lines i)
-  value_le : ∀ i, (cost i).value ≤ T
   short : ∀ i j, ((lines i).link j).verts.card ≤ T
-
-namespace LocalPrices
-variable {U : Finset V} {lines : Linkage G A B b} (P : LocalPrices U lines)
-
-theorem line_bound (j : Fin b) : (lines.link j).verts.card ≤ P.value := by
-  have hc := P.link_cost j
-  rw [sum_add_distrib,sum_const,smul_eq_mul,mul_one] at hc
-  omega
-
-end LocalPrices
 
 namespace LineFamily
 variable {R : Search.Field G F D m s L} (A : LineFamily R b T)
@@ -156,12 +114,9 @@ variable {A : LineFamily R b T}
 structure Class (A : LineFamily R b T) where
   entries : Table V m
   nonempty : entries.Nonempty
-  low : ℕ
   degree : ℕ
-  pow_low : ∃ a : ℕ, low = 2^a
   pow_degree : ∃ a : ℕ, degree = 2^a
-  serves : ∀ i y, (i,y) ∈ entries → ∃ j : Fin b, A.terminal i j = y ∧
-    low ≤ (A.path i j).verts.card ∧ (A.path i j).verts.card < 2*low
+  serves : ∀ i y, (i,y) ∈ entries → ∃ j : Fin b, A.terminal i j = y
 
 namespace Class
 
@@ -172,7 +127,6 @@ abbrev rows := Table.rows C.entries
 abbrev parents := Table.parents C.entries
 abbrev terms := Table.terms C.entries
 
-lemma low_pos : 0 < C.low := by obtain ⟨a,h⟩ := C.pow_low; rw [h]; positivity
 lemma degree_pos : 0 < C.degree := by obtain ⟨a,h⟩ := C.pow_degree; rw [h]; positivity
 
 def index (i : Fin m) (y : V) (he : (i,y) ∈ C.entries) : Fin b :=
@@ -182,11 +136,7 @@ abbrev path (i : Fin m) (y : V) (he : (i,y) ∈ C.entries) :=
   A.path i (C.index i y he)
 
 lemma endpoint (i : Fin m) (y : V) (he : (i,y) ∈ C.entries) :
-    (C.path i y he).y = y := (Classical.choose_spec (C.serves i y he)).1
-
-lemma band (i : Fin m) (y : V) (he : (i,y) ∈ C.entries) :
-    C.low ≤ (C.path i y he).verts.card ∧ (C.path i y he).verts.card < 2*C.low :=
-  (Classical.choose_spec (C.serves i y he)).2
+    (C.path i y he).y = y := Classical.choose_spec (C.serves i y he)
 
 lemma short (i : Fin m) (y : V) (he : (i,y) ∈ C.entries) :
     (C.path i y he).verts.card ≤ T := A.short _ _
@@ -217,8 +167,7 @@ def Dyadic : Prop := ∀ y ∈ C.gates,
 def ClearStarts : Prop := ∀ i ∈ C.rows, Disjoint C.gates (R.row i).J
 
 /-- Density after the two-sided deletion step. Here q is the original
-number of rows, and loss the product of the two bucket counts, with
-an additional factor four if starts are to be avoided. -/
+number of rows, and loss accounts for choosing rows and one degree class. -/
 structure Pruned (q loss : ℕ) : Prop where
   mass : q*b ≤ 2*loss*C.entries.card
   columns : ∀ y ∈ C.gates, C.degree ≤ 4*(C.parents y).card ∧
@@ -240,180 +189,54 @@ noncomputable section
 namespace LargeTransversals.Upper.Physical
 open SimpleGraph Finset
 
-/-!
-## Restriction to a row, and transport of the dual certificate
-
-We retain the vertex type of the ambient graph. Only edges within
-the zone remain, so the statements about disjointness and price
-intervals can use the original labels without extra coercions.
--/
-
-open scoped Sym2
-
-variable {V : Type*} {G H : SimpleGraph V} {A B C U : Finset V} {x y : V} {b r : ℕ}
-
-lemma zone_le (G : SimpleGraph V) (U : Finset V) : zone G U ≤ G :=
-  fun _ _ e => e.1
-
-lemma support_in_zone (p : (zone G U).Walk x y) (hx : x ∈ U) :
-    ∀ v ∈ p.support, v ∈ U := by
-  induction p with
-  | nil => simpa
-  | @cons u v w e p ih =>
-    rw [Walk.support_cons]
-    intro t ht
-    rcases List.mem_cons.mp ht with rfl|h
-    · exact hx
-    exact ih e.2.2 t h
-
-def changeGraph (l : Link G A B) (H : SimpleGraph V) (ok : ∀ e ∈ l.p.edges, e ∈ H.edgeSet) :
-    Link H A B where
-  x := l.x
-  y := l.y
-  hx := l.hx
-  hy := l.hy
-  p := l.p.transfer H ok
-  isPath := l.isPath.transfer ok
-  left v hv h := l.left v hv (by simpa only [Walk.support_transfer] using h)
-  right v hv h := l.right v hv (by simpa only [Walk.support_transfer] using h)
-
-variable [DecidableEq V]
-
-@[simp] lemma change_verts (l : Link G A B) (ok) : (changeGraph l H ok).verts = l.verts := by
-  simp only [Link.verts,changeGraph,Walk.support_transfer]
-
-lemma inside_zone {l : Link G A B} (sub : l.verts ⊆ U) :
-    ∀ e ∈ l.p.edges, e ∈ (zone G U).edgeSet := by
-  intro e
-  induction e using Sym2.inductionOn with
-  | _ a b =>
-    intro he
-    exact ⟨l.p.adj_of_mem_edges he, sub (Link.mem_verts.mpr (l.p.fst_mem_support_of_mem_edges he)),
-      sub (Link.mem_verts.mpr (l.p.snd_mem_support_of_mem_edges he))⟩
-
-def down (M : Linkage G A B b) (U : Finset V) (sub : ∀ i, (M.link i).verts ⊆ U) :
-    Linkage (zone G U) A B b where
-  link i := changeGraph (M.link i) _ (inside_zone (sub i))
-  disjoint := by
-    intro i j ne
-    rw [change_verts,change_verts]
-    exact M.disjoint ne
-
-def up (M : Linkage (zone G U) A B b) : Linkage G A B b where
-  link i := changeGraph (M.link i) G
-    (fun _ he => edgeSet_mono (zone_le G U) ((M.link i).p.edges_subset_edgeSet he))
-  disjoint := by
-    intro i j ne
-    rw [change_verts,change_verts]
-    exact M.disjoint ne
-
-def firstLinks (M : Linkage G A B r) (le : b ≤ r) : Linkage G A B b where
-  link j := M.link (Fin.castLE le j)
-  disjoint := fun _ _ ne => M.disjoint (fun eq => ne (Fin.ext (congrArg (@Fin.val r) eq)))
-
-@[simp] lemma up_link (M : Linkage (zone G U) A B b) (j : Fin b) :
-    ((up M).link j).verts = (M.link j).verts := change_verts _ _
-
-@[simp] lemma up_support (M : Linkage (zone G U) A B b) (j : Fin b) :
-    ((up M).link j).p.support = (M.link j).p.support := Walk.support_transfer _ _
-
-@[simp] lemma up_verts (M : Linkage (zone G U) A B b) : (up M).verts = M.verts := by
-  simp only [Linkage.verts,up_link]
-
-@[simp] lemma down_link (M : Linkage G A B b) (sub : ∀ i, (M.link i).verts ⊆ U) (j : Fin b) :
-    ((down M U sub).link j).verts = (M.link j).verts := change_verts _ _
-
-@[simp] lemma down_verts (M : Linkage G A B b) (sub : ∀ i, (M.link i).verts ⊆ U) :
-    (down M U sub).verts = M.verts := by
-  simp only [Linkage.verts,down_link]
-
-lemma zone_via (M : Linkage (zone G (C ∪ B)) A B b) (h : A ⊆ C) (j : Fin b) :
-    ((up M).link j).verts ⊆ C ∪ {((up M).link j).y} := by
-  intro v hv
-  rw [up_link] at hv
-  have mem := Link.mem_verts.mp hv
-  have all := support_in_zone (M.link j).p (mem_union_left _ (h (M.link j).hx)) v mem
-  rcases mem_union.mp all with a|a
-  · exact mem_union_left _ a
-  exact mem_union_right _ (mem_singleton.mpr ((M.link j).right v a mem))
-
-/-- The terminal set itself may be large. Count only the used endpoints. -/
-lemma row_volume (M : Linkage G A B r)
-    (sub : ∀ j, (M.link j).verts ⊆ C ∪ {(M.link j).y}) : M.verts.card ≤ C.card + r := by
-  let E := univ.image fun j => (M.link j).y
-  have few : E.card ≤ r := card_image_le.trans (by simp)
-  have all : M.verts ⊆ C ∪ E := by
-    intro v hv
-    obtain ⟨j,hj⟩ := Linkage.mem_verts.mp hv
-    rcases mem_union.mp (sub j hj) with a|a
-    · exact mem_union_left _ a
-    exact mem_union_right _ (mem_image.mpr ⟨j,mem_univ _,(mem_singleton.mp a).symm⟩)
-  exact (card_le_card all).trans ((card_union_le _ _).trans (Nat.add_le_add_left few _))
-
-variable [Fintype V]
-
-def localPrice {M : Linkage (zone G U) A B b} (P : Prices M) : LocalPrices U (up M) where
-  price := P.price
-  lo := P.lo
-  hi := P.hi
-  value := P.value
-  width := P.width
-  off v hv := P.off v (by rwa [up_verts] at hv)
-  source := P.source
-  sink := P.sink
-  overlap a b e := P.overlap ⟨e,a,b⟩
-  tight j := by rw [up_support]; exact P.tight j
-  finish j := P.finish j
-  link_cost j := by rw [up_link]; exact P.link_cost j
-  duality := by rw [up_verts]; exact P.duality
-
-end LargeTransversals.Upper.Physical
-
-end
-
-end
-
-section
-
-noncomputable section
-
-namespace LargeTransversals.Upper.Physical
-open SimpleGraph Finset
-
-/-! ## Minimum-order lines in each issuing region -/
+/-! ## Selecting short lines by counting private vertices -/
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {F : Set (Finset V)} {D : Finset V} {m s L b T : ℕ}
     {R : Search.Field G F D m s L}
 
-theorem priced_row (r : Search.Row G F D s L) (less : b < s/2)
-    (volume : r.C.card + s/2 ≤ (s/2 - b) * T) :
-    ∃ M : Linkage G r.A r.exits b, ∃ P : LocalPrices (r.C ∪ r.exits) M,
-      P.value ≤ T ∧ ∀ j, (M.link j).verts ⊆ r.C ∪ {(M.link j).y} := by
+/-- All but at most |C|/T links have order at most T. -/
+theorem short_links (r : Search.Row G F D s L) (hb : b ≤ s/2)
+    (pos : 0 < T) (volume : r.C.card ≤ (s/2 - b) * T) :
+    ∃ M : Linkage G r.A r.exits b, (∀ j, (M.link j).verts ⊆ r.C ∪ {(M.link j).y}) ∧
+      ∀ j, (M.link j).verts.card ≤ T := by
   obtain ⟨a,via⟩ := r.paths
-  have sub (i : Fin (s/2)) : (a.link i).verts ⊆ r.C ∪ r.exits :=
-    (via i).trans (union_subset_union (subset_refl _) (singleton_subset_iff.mpr (a.link i).hy))
-  let ref := down a (r.C ∪ r.exits) sub
-  have small : ref.verts.card ≤ r.C.card + s/2 := by
-    rw [down_verts]
-    exact row_volume a via
-  obtain ⟨M,⟨P⟩⟩ := priced_linkage (G:=zone G (r.C ∪ r.exits)) (A:=r.A)
-    (B:=r.exits) (k:=b) ⟨firstLinks ref less.le⟩
-  have bound := (P.value_bound ref).trans (small.trans volume)
-  exact ⟨up M,localPrice P,Nat.le_of_mul_le_mul_left bound (Nat.sub_pos_of_lt less),
-    zone_via M inter_subset_right⟩
+  let good (i) := (a.link i).verts.card ≤ T
+  let S := univ.filter good
+  let B := univ.filter (fun i => ¬good i)
+  let part (i) := (a.link i).verts.erase (a.link i).y
+  have price : B.card * T ≤ r.C.card := calc
+    _ = ∑ _i ∈ B, T := by rw [sum_const,smul_eq_mul]
+    _ ≤ ∑ i ∈ B, (part i).card := by
+      refine sum_le_sum fun i hi => ?_
+      have gt := lt_of_not_ge (mem_filter.mp hi).2
+      unfold part
+      rw [card_erase_of_mem (a.link i).y_mem]
+      omega
+    _ = (B.biUnion part).card := (card_biUnion (fun i _ j _ ne =>
+      Disjoint.mono (erase_subset _ _) (erase_subset _ _) (a.disjoint ne))).symm
+    _ ≤ _ := by
+      apply card_le_card
+      intro x hx
+      obtain ⟨i,_,hi⟩ := mem_biUnion.mp hx
+      obtain ⟨ne,hx⟩ := mem_erase.mp hi
+      exact (mem_union.mp (via i hx)).resolve_right (fun e => ne (mem_singleton.mp e))
+  have lost := Nat.le_of_mul_le_mul_right (price.trans volume) pos
+  have sum : S.card+B.card = s/2 := by
+    rw [show S.card+B.card = (univ : Finset (Fin (s/2))).card from
+      card_filter_add_card_filter_not good,card_univ,Fintype.card_fin]
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le (α := Fin b) (β := ↥S)
+    (by rw [Fintype.card_fin,Fintype.card_coe]; omega)
+  refine ⟨⟨fun i => a.link (e i),fun i j ne =>
+    a.disjoint (fun h => ne (e.injective (Subtype.ext h)))⟩,fun i => via (e i),?_⟩
+  exact fun i => (mem_filter.mp (e i).property).2
 
-theorem priced_lines (R : Search.Field G F D m s L) (less : b < s/2)
-    (volume : ∀ i, (R.row i).C.card + s/2 ≤ (s/2 - b) * T) :
-    Nonempty (LineFamily R b T) := by
-  choose lines cost bounds using fun i => priced_row (R.row i) less (volume i)
-  exact ⟨⟨lines,fun i => (bounds i).2,cost,fun i => (bounds i).1,
-    fun i j => ((cost i).line_bound j).trans (bounds i).1⟩⟩
-
-theorem tenth_lines (R : Search.Field G F D m s L) (hs : 10 ≤ s)
-    (volume : ∀ i, (R.row i).C.card + s/2 ≤ (s/2 - s/10) * T) :
-    Nonempty (LineFamily R (s/10) T) :=
-  priced_lines R (by omega) volume
+theorem tenth_lines (R : Search.Field G F D m s L) (pos : 0 < T)
+    (volume : ∀ i, (R.row i).C.card ≤ (s/2 - s/10) * T) :
+    Nonempty (LineFamily R (s/10) T) := by
+  choose lines inside short using fun i => short_links (R.row i)
+    (show s/10 ≤ s/2 by omega) pos (volume i)
+  exact ⟨⟨lines,inside,short⟩⟩
 
 namespace LineFamily
 
@@ -546,10 +369,6 @@ lemma distinct_marks (hy : (i,y) ∈ C.entries) (hz : (i,z) ∈ C.entries) (ne :
   exact Finset.disjoint_left.mp (C.disjoint hy hz ne)
     (C.path i y hy).x_mem (eq.symm ▸ (C.path i z hz).x_mem)
 
-lemma upper : C.low ≤ T := by
-  obtain ⟨⟨i,y⟩,he⟩ := C.nonempty
-  exact (C.band i y he).1.trans (C.short i y he)
-
 end Class
 
 end LargeTransversals.Upper.Physical
@@ -647,7 +466,7 @@ lemma rows_nonempty (C : Class A) : C.rows.Nonempty := C.nonempty.image _
 
 lemma all_terms (C : Class A) (i : Fin m) : C.terms i ⊆ A.terminals i := by
   intro y hy
-  obtain ⟨j,hj,_⟩ := C.serves _ _ (Table.mem_terms.mp hy)
+  obtain ⟨j,hj⟩ := C.serves _ _ (Table.mem_terms.mp hy)
   exact mem_image.mpr ⟨j,mem_univ _,hj⟩
 
 lemma row_le (C : Class A) (i : Fin m) : (C.terms i).card ≤ b :=
@@ -818,7 +637,7 @@ noncomputable section
 namespace LargeTransversals.Upper.Physical
 open SimpleGraph Finset
 
-/-! ## Selecting common ranges of length and terminal degree -/
+/-! ## Selecting a common range of terminal degrees -/
 
 section Scales
 
@@ -860,113 +679,43 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {F : Set (Finset V)} {D : Finset V} {m s L b T : ℕ}
     {R : Search.Field G F D m s L}
 
-variable {M N : ℕ}
+variable {M : ℕ}
 
 namespace LineFamily
 variable (A : LineFamily R b T)
 
-/-- Order of the unique line of row i ending at y, or zero when no
-such line exists. -/
-def lengthOf (p : Fin m × V) :=
-  ∑ j : Fin b, if A.terminal p.1 j = p.2 then (A.path p.1 j).verts.card else 0
-
-lemma lengthOf_eq {i : Fin m} {y : V} {j : Fin b} (eq : A.terminal i j = y) :
-    A.lengthOf (i,y) = (A.path i j).verts.card := by
-  rw [lengthOf,sum_eq_single j _ (by simp)]
-  · exact ite_eq_left eq
-  intro k _ ne
-  exact ite_eq_right (fun e => ne (A.terminal_inj i (e.trans eq.symm)))
-
-lemma length_range {S : Finset (Fin m)} (ht : T < 2^N) (p : Fin m × V)
-    (hp : p ∈ A.supply S) : 0 < A.lengthOf p ∧ A.lengthOf p < 2^N := by
-  rcases p with ⟨i,y⟩
-  obtain ⟨_,j,eq⟩ := A.mem_supply.mp hp
-  rw [A.lengthOf_eq eq]
-  exact ⟨card_pos.mpr ⟨_,(A.path i j).x_mem⟩, (A.short i j).trans_lt ht⟩
-
-/-- First classify the entries by path order, then classify by the
-number of retained paths ending at the same gate. The latter step
-keeps all or none of the entries at each gate. -/
 theorem classify (S : Finset (Fin m)) (E : Table V m) (sub : E ⊆ A.supply S)
-    (ne : E.Nonempty) (size : S.card < 2^M) (time : T < 2^N) :
-    ∃ C : Class A, C.entries ⊆ E ∧ C.Dyadic ∧ E.card ≤ M*N*C.entries.card := by
-  obtain ⟨a,_,ne₁,mass₁⟩ := binary_class E A.lengthOf ne (fun p hp =>
-    A.length_range time p (sub hp))
-  let H := E.filter (fun p => Nat.log 2 (A.lengthOf p) = a)
-  have first : H ⊆ E := filter_subset _ _
-  let degree (y : V) := (Table.parents H y).card
-  have range (p : Fin m × V) (hp : p ∈ H) : 0 < degree p.2 ∧ degree p.2 < 2^M := by
-    have above : Table.parents H p.2 ⊆ S :=
-      (Table.parents_rows _ _).trans ((Table.rows_mono (first.trans sub)).trans (A.rows_supply S))
+    (ne : E.Nonempty) (size : S.card < 2^M) :
+    ∃ C : Class A, C.entries ⊆ E ∧ C.Dyadic ∧ E.card ≤ M*C.entries.card := by
+  let degree (y : V) := (Table.parents E y).card
+  have range (p : Fin m × V) (hp : p ∈ E) : 0 < degree p.2 ∧ degree p.2 < 2^M := by
+    have above : Table.parents E p.2 ⊆ S :=
+      (Table.parents_rows _ _).trans ((Table.rows_mono sub).trans (A.rows_supply S))
     exact ⟨card_pos.mpr ⟨p.1,Table.mem_parents.mpr hp⟩,(card_le_card above).trans_lt size⟩
-  obtain ⟨j,_,ne₂,mass₂⟩ := binary_class H (fun p => degree p.2) ne₁ range
-  let K := H.filter (fun p => Nat.log 2 (degree p.2) = j)
-  have second : K ⊆ H := filter_subset _ _
+  obtain ⟨j,_,live,mass⟩ := binary_class E (fun p => degree p.2) ne range
+  let K := E.filter (fun p => Nat.log 2 (degree p.2) = j)
+  have part : K ⊆ E := filter_subset _ _
   let C : Class A := {
     entries := K
-    nonempty := ne₂
-    low := 2^a
+    nonempty := live
     degree := 2^j
-    pow_low := ⟨a,rfl⟩
     pow_degree := ⟨j,rfl⟩
-    serves := by
-      intro i y he
-      have h := second he
-      have orig := sub (first h)
-      obtain ⟨_,k,hk⟩ := A.mem_supply.mp orig
-      have span := order_interval (A.length_range time (i,y) orig).1 (mem_filter.mp h).2
-      rw [A.lengthOf_eq hk] at span
-      exact ⟨k,hk,span⟩ }
-  refine ⟨C,second.trans first,?_,?_⟩
-  · intro y hy
-    obtain ⟨i,hi⟩ := Table.mem_gates.mp hy
-    have hit : Nat.log 2 (degree y) = j := (mem_filter.mp hi).2
-    have whole : Table.parents K y = Table.parents H y := by
-      apply Subset.antisymm (Table.parents_mono second _)
-      exact fun u hu => Table.mem_parents.mpr (mem_filter.mpr ⟨Table.mem_parents.mp hu,hit⟩)
-    change 2^j ≤ (Table.parents K y).card ∧ (Table.parents K y).card < 2*2^j
-    rw [whole]
-    exact order_interval (range (i,y) (second hi)).1 hit
-  · have bound : E.card ≤ N * (M * K.card) := mass₁.trans (Nat.mul_le_mul_left _ mass₂)
-    exact bound.trans_eq (by change N*(M*K.card) = M*N*K.card; ring)
-
-end LineFamily
-
-end LargeTransversals.Upper.Physical
-
-end
-
-end
-
-section
-
-noncomputable section
-
-namespace LargeTransversals.Upper.Physical
-open SimpleGraph Finset
-
-/-! ## The two dyadic classifications, with or without avoiding the starts -/
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {D : Finset V} {m s L b T : ℕ}
-    {R : Search.Field G F D m s L}
-
-namespace LineFamily
-variable (A : LineFamily R b T) {M N : ℕ}
-
-theorem dyadic (S : Finset (Fin m)) (ne : S.Nonempty) (pos : 0 < b)
-    (size : S.card < 2^M) (time : T < 2^N) :
-    ∃ C : Class A, C.rows ⊆ S ∧ C.Dyadic ∧ S.card * b ≤ (M*N) * C.entries.card := by
-  have full : (A.supply S).Nonempty := card_pos.mp (by
-    rw [A.supply_card]; exact Nat.mul_pos (card_pos.mpr ne) pos)
-  obtain ⟨C,sub,dy,bound⟩ := A.classify S (A.supply S) (subset_refl _) full size time
-  rw [A.supply_card] at bound
-  exact ⟨C,(Table.rows_mono sub).trans (A.rows_supply _),dy,bound⟩
+    serves := fun _ _ he => (A.mem_supply.mp (sub (part he))).2 }
+  refine ⟨C,part,?_,mass⟩
+  intro y hy
+  obtain ⟨i,hi⟩ := Table.mem_gates.mp hy
+  have hit : Nat.log 2 (degree y) = j := (mem_filter.mp hi).2
+  have whole : Table.parents K y = Table.parents E y := by
+    apply Subset.antisymm (Table.parents_mono part _)
+    exact fun u hu => Table.mem_parents.mpr (mem_filter.mpr ⟨Table.mem_parents.mp hu,hit⟩)
+  change 2^j ≤ (Table.parents K y).card ∧ (Table.parents K y).card < 2*2^j
+  rw [whole]
+  exact order_interval (range (i,y) (part hi)).1 hit
 
 theorem dyadic_clear (S : Finset (Fin m)) (ne : S.Nonempty) (pos : 0 < b)
-    (size : S.card < 2^M) (time : T < 2^N) :
+    (size : S.card < 2^M) :
     ∃ C : Class A, C.rows ⊆ S ∧ C.ClearStarts ∧ C.Dyadic ∧
-      S.card * b ≤ (4*M*N) * C.entries.card := by
+      S.card * b ≤ (4*M) * C.entries.card := by
   obtain ⟨E,sub,kept,clear⟩ := separate_starts (R:=R) (A.supply S)
     (fun _ hp => A.supply_start hp)
   rw [A.supply_card] at kept
@@ -974,7 +723,7 @@ theorem dyadic_clear (S : Finset (Fin m)) (ne : S.Nonempty) (pos : 0 < b)
     apply card_pos.mp
     have := Nat.mul_pos (card_pos.mpr ne) pos
     omega
-  obtain ⟨C,part,dy,bound⟩ := A.classify S E sub nonempty size time
+  obtain ⟨C,part,dy,bound⟩ := A.classify S E sub nonempty size
   refine ⟨C,(Table.rows_mono (part.trans sub)).trans (A.rows_supply _),?_,dy,?_⟩
   · exact fun i hi => Disjoint.mono_left (Table.gates_mono part)
       (clear i (Table.rows_mono part hi))

@@ -179,11 +179,6 @@ def Witness.Good (w : Witness scene M initial N) (z : Plan) : Prop :=
   z.Good w.l (rotate N w.q w.y) (rotate N w.q w.p)
     (fun i a => scene.detour (w.p i a)) (rotate N w.q w.t)
 
-theorem Witness.good_of_table (w : Witness scene M initial N) (table : Table) :
-    ∃ z, w.Good z := by
-  obtain ⟨_,_,_,fits⟩ := w.shapes
-  exact table fits
-
 theorem Witness.Good.contact {w : Witness scene M initial N} {z : Plan} (h : w.Good z)
     (r : Entry × Entry) (hr : r ∈ z.receivers) :
     atEntry w.t r.1 < atEntry w.t r.2 :=

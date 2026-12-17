@@ -8,35 +8,15 @@ public import Mathlib.Data.Fin.Basic
 section
 
 /-!
-# The six orders and the separated arrangements of a matrix of first arrivals
+# The two-receiver test
 
-The position coordinates have already been rotated to begin at the
-relevant sector. No comparison of different options in a single row is
-required. Only one of those options will be used.
+After deleting interfering rows we choose at most four bases and two
+receivers. The base positions precede both receivers in the rotated order.
 -/
 
 namespace LargeTransversals.Upper.Search.Pattern
 
-abbrev Matrix := Fin 6 → Fin 3 → ℕ
-
-/-- A homogeneous comparison on two distinct rows. -/
-inductive Shape where
-  | row (inc : Bool)
-  | col (groupsInc withinInc : Bool)
-  deriving DecidableEq, Repr
-
-/-- Test for whether an entry in column `a` of the *earlier* row
-precedes one in column `b` of the later row. -/
-def Shape.test (s : Shape) (a b : Fin 3) : Bool :=
-  match s with
-  | .row inc => inc
-  | .col g w => if a = b then w else if a < b then g else !g
-
-def Shape.Fits (s : Shape) (f : Matrix) : Prop :=
-  ∀ i j, i < j → ∀ a b, f i a ≠ f j b ∧ (f i a < f j b ↔ s.test a b = true)
-
-def Contacts (inc : Bool) (t : Matrix) : Prop :=
-  ∀ i j, i < j → ∀ a, t i a ≠ t j a ∧ (t i a < t j a ↔ inc = true)
+abbrev Matrix := Fin 4 → Fin 2 → ℕ
 
 /-- Here `ypb` and `ybp` refer to one pair of sectors, the last two
 cases to different sector pairs. -/
@@ -74,21 +54,6 @@ structure Layout.Arranged (l : Layout) (y p t : Matrix) : Prop where
   gates : RowsOrdered y
   blocks : ColsOrdered t
   order : l.Separated y p t
-
-/-- Complete input for the order test. In the initial case the first
-parent comparison can be filled with the increasing row order of `y`,
-by using `p := y`. -/
-structure ArrayFits (l : Layout) (sp sd : Shape) (inc : Bool)
-    (y p d t : Matrix) : Prop where
-  arranged : l.Arranged y p t
-  parent : sp.Fits p
-  detour : sd.Fits d
-  contact : Contacts inc t
-
-theorem RowsOrdered.fits {y : Matrix} (h : RowsOrdered y) : (Shape.row true).Fits y := by
-  intro i j hij a b
-  have h' := h i j hij a b
-  exact ⟨Nat.ne_of_lt h', iff_of_true h' rfl⟩
 
 end LargeTransversals.Upper.Search.Pattern
 
@@ -383,7 +348,7 @@ positions have offset zero, followed by the successive interior pairs.
 
 namespace LargeTransversals.Upper.Search.Pattern
 
-abbrev Entry := Fin 6 × Fin 3
+abbrev Entry := Fin 4 × Fin 2
 
 def atEntry (f : Matrix) (a : Entry) : ℕ := f a.1 a.2
 
@@ -462,12 +427,6 @@ structure Plan.Good (z : Plan) (l : Layout) (y p d t : Matrix) : Prop extends z.
   contactOrder : ∀ q ∈ z.receivers, atEntry t q.1 < atEntry t q.2
   ordered : (z.cuts l).Pairwise (fun a b => a.finish y p t < b.start y p t)
   circuit : Splice.Circuit (z.word l)
-
-/-- Interface for the finite order table. All comparisons are only
-assumed between *different* rows. -/
-def Table : Prop :=
-  ∀ {l : Layout} {sp sd : Shape} {inc : Bool} {y p d t : Matrix},
-    ArrayFits l sp sd inc y p d t → ∃ z : Plan, z.Good l y p d t
 
 end LargeTransversals.Upper.Search.Pattern
 

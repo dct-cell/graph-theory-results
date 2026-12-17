@@ -64,33 +64,6 @@ theorem geometry (pre : ∀ i ∈ A.labels, i ∈ A.pool ∨ (A.W i).lo = i+1)
   single _ hi := singleBlock (station_base (label_base hi))
   length := length
 
-/-- Supply data can be checked against the old reservation as a whole.
-Individual parent areas then need no additional collision tests. -/
-theorem supplied {S : Inherit.Supply base frame A.D cap}
-    (geom : Geometry A.cfg A.barriers A.W A.g d cap k)
-    (reading : t = if rev then base.reverse else base)
-    (old : frame.reserve ⊆ A.R)
-    (away : ∀ i ∈ A.labels, Disjoint (t.span i (A.W i).hi) A.R)
-    (parts : ∀ p ∈ S.pool, S.area p ⊆ A.R)
-    (pins : ∀ p ∈ S.pool, Pattern.flip rev base.p.length p ∈ A.stations)
-    (direction : ∀ p ∈ S.pool, (S.band p).Directed rev)
-    (width : ∀ p ∈ S.pool, 50 * ((S.band p).hi - (S.band p).lo) ≤ d)
-    (sectors : Nonempty (Form.Sectors (Active A.cfg false) (Previous.ofSupply S rev).parents))
-    (many : ∀ i ∈ A.labels, Form.demand k 1 ≤ (S.parents (Pattern.flip rev base.p.length i)).card) :
-    Supplied A.cfg A.barriers A.W A.g d cap k S rev where
-  toGeometry := geom
-  reading := reading
-  miss := q.miss
-  reserved _ h _ := old_stop (old h)
-  unreserved i hi := (away i hi).mono_right old
-  stopped p hp _ h _ := old_stop (parts p hp h)
-  separate i hi p hp := (away i hi).mono_right (parts p hp)
-  stationary p hp := singleBlock (pins p hp)
-  direction := direction
-  width := width
-  sectors := sectors
-  many := many
-
 end Valid
 end LargeTransversals.Upper.Search.Grid.Data
 

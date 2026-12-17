@@ -194,15 +194,10 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {F : Set (Finset V)} {D H W U Z P J : Finset V} {m s L b T r0 Δ σ : ℕ}
     {R : Search.Field G F D m s L} {A : LineFamily R b T} {C : Class A}
 
-/-! ## Closing a chain through the protected network -/
+/-! ## Walking along one row between two gates -/
 
 namespace Receivers
 variable {X : Receivers C H r0 Δ}
-
-theorem Free.clean_end {i : Fin m} {y : V} (h : X.Free P i y) : y ∉ P := by
-  obtain ⟨e,free⟩ := h
-  rw [X.verts_spoke e] at free
-  exact Finset.disjoint_left.mp free (mem_insert_self _ _)
 
 theorem joinSpoke_body (X : Receivers C H r0 Δ) {i : Fin m} {y z : V}
     (e : (i,y) ∈ X.E) (f : (i,z) ∈ X.E) :
@@ -224,66 +219,6 @@ theorem joinSpoke_safe (X : Receivers C H r0 Δ) {i : Fin m} {y z : V}
   rw [X.joinSpoke_verts,disjoint_union_left,disjoint_union_left]
   exact ⟨⟨a.clean e,hJ.mono_left (X.span_subset _ _ _)⟩,b.clean f⟩
 
-end Receivers
-
-end LargeTransversals.Upper.Physical
-
-end
-
-end
-
-section
-
-noncomputable section
-
-namespace LargeTransversals.Upper.Physical
-open SimpleGraph Finset
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {D H W U Z P J : Finset V} {m s L b T r0 Δ σ : ℕ}
-    {R : Search.Field G F D m s L} {A : LineFamily R b T} {C : Class A}
-
-/-! ## Counting marked rows and the full incidence table -/
-
-namespace Receivers
-variable (X : Receivers C H r0 Δ)
-
-/-- Removing a short list of terminals has a cost bounded by their
-column degrees, even when the rows are selected after the donor. -/
-theorem after_columns {S : Finset (Fin m)} (sub : S ⊆ Table.rows X.E) (Y : Finset V) :
-    ∃ E ⊆ X.E, Table.rows E ⊆ S ∧ Disjoint (Table.gates E) Y ∧
-      S.card*r0 ≤ E.card + Y.card*(32*Δ) := by
-  let all := X.E.filter (fun x => x.1 ∈ S)
-  let E := all.filter (fun x => x.2 ∉ Y)
-  let lost := all.filter (fun x => x.2 ∈ Y)
-  have ce : E ⊆ X.E := (filter_subset _ _).trans (filter_subset _ _)
-  have cl : lost ⊆ X.E := (filter_subset _ _).trans (filter_subset _ _)
-  refine ⟨E,ce,?_,?_,?_⟩
-  · rintro i hi
-    obtain ⟨y,hy⟩ := Table.mem_rows.mp hi
-    exact (mem_filter.mp (mem_filter.mp hy).1).2
-  · apply Finset.disjoint_left.mpr
-    intro y hy
-    obtain ⟨i,hi⟩ := Table.mem_gates.mp hy
-    exact (mem_filter.mp hi).2
-  · have tot : S.card * r0 ≤ all.card := by
-      calc
-        _ = ∑ _i ∈ S, r0 := by rw [sum_const,smul_eq_mul]
-        _ ≤ ∑ i ∈ S, (Table.terms X.E i).card := sum_le_sum (fun i hi => X.dense i (sub hi))
-        _ = all.card := by
-          simp_rw [Table.terms_card]
-          exact sum_card_fiberwise_eq_card_filter X.E S Prod.fst
-    have cols : Table.gates lost ⊆ Y := by
-      intro y hy
-      obtain ⟨i,hi⟩ := Table.mem_gates.mp hy
-      exact (mem_filter.mp hi).2
-    have loss : lost.card ≤ Y.card * (32*Δ) :=
-      (Table.columns_le lost _ (fun y hy => (card_le_card (Table.parents_mono cl y)).trans
-        (X.max_degree y (Table.gates_mono cl hy)))).trans
-        (Nat.mul_le_mul_right _ (card_le_card cols))
-    have sum : lost.card + E.card = all.card :=
-      card_filter_add_card_filter_not (s := all) (fun x => x.2 ∈ Y)
-    omega
 end Receivers
 
 end LargeTransversals.Upper.Physical

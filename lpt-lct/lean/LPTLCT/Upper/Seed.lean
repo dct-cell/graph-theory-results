@@ -150,27 +150,12 @@ removed. This allows their costs to use different deleted sets. -/
 theorem disjoint_balls (hm : 2 ≤ m) (no : ¬ HasSeed G F m) :
     Pairwise fun i j => Disjoint (s.ball i) (s.ball j) := by
   intro i j ne
-  apply Finset.disjoint_left.mpr
-  intro z zi zj
-  obtain ⟨A,ca,sa,ha,za,la⟩ := costBall_mem.mp zi
-  obtain ⟨B,cb,sb,hb,zb,lb⟩ := costBall_mem.mp zj
-  obtain ⟨u,ua,hu⟩ := not_disjoint_iff.mp ha
-  obtain ⟨v,vb,hv⟩ := not_disjoint_iff.mp hb
-  have other : Disjoint B (s.arm i).T :=
-    Disjoint.mono ((subset_costBall cb sb (not_disjoint_iff.mpr ⟨_,vb,hv⟩) lb).trans
-      (costBall_mono (by omega))) (subset_insert _ _) (s.far_prefix hm no ne.symm)
-  have conn := ca.union cb (not_disjoint_iff.mpr ⟨z,za,zb⟩)
-  have dis : Disjoint (A ∪ B) (s.arm i).T :=
-    disjoint_union_left.mpr ⟨(disjoint_union_right.mp sa).2,other⟩
-  apply no
-  refine s.close_contact hm ne conn (mem_union_left _ ((mem_singleton.mp hu) ▸ ua)) dis
-    (Or.inr (mem_union_right _ ((mem_singleton.mp hv) ▸ vb))) ?_
-  have sub : (s.arm j).S ⊆ (s.arm i).S ∪ (s.arm j).T :=
-    union_subset (subset_union_left.trans subset_union_left) subset_union_right
-  refine (h_union_le _ _ _ _).trans ?_
-  have bound := Nat.add_le_add ((h_anti F A (subset_union_left :
-    (s.arm i).S ⊆ (s.arm i).S ∪ (s.arm j).T)).trans la) ((h_anti F B sub).trans lb)
-  exact bound.trans (by omega)
+  by_contra overlap
+  have off : Disjoint (s.ball j) (s.arm i).T :=
+    Disjoint.mono (costBall_mono (by omega)) (subset_insert _ _) (s.far_prefix hm no ne.symm)
+  obtain ⟨A,conn,dis,start,finish,cost⟩ := costBall_bridge overlap off
+  exact no (s.close_contact hm ne conn start (disjoint_union_right.mp dis).2
+    (Or.inr finish) (cost.trans (by omega)))
 
 include s in
 theorem many_vertices (int : Intersecting F) (c : ∀ A ∈ F, ConnectedOn G A)

@@ -123,17 +123,14 @@ extra power of that count therefore suffices for both separator bounds.
 namespace LargeTransversals.Upper.Poly
 open Filter Search Cube
 
-private theorem two_more {e d : ℕ} (h : 10^6 * (e+1) ≤ d) :
-    e+1+1 ≤ d := by omega
-
 private theorem digit_charge {L : ℝ} {e d : ℕ} (big : 25000 ≤ L)
-    (enough : 10^6 * (e+1) ≤ d) :
+    (enough : e + 2 ≤ d) :
     25000 * L^(e+1) ≤ L^d := by
   have one : 1 ≤ L := by linarith
   calc
     _ ≤ L * L^(e+1) := mul_le_mul_of_nonneg_right big (by positivity)
     _ = L^(e+1+1) := (pow_succ' _ _).symm
-    _ ≤ L^d := pow_le_pow_right₀ one (two_more enough)
+    _ ≤ L^d := pow_le_pow_right₀ one enough
 
 variable {k : ℕ}
 

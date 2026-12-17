@@ -12,8 +12,8 @@ noncomputable section
 namespace LargeTransversals.Upper.Physical
 open SimpleGraph Finset
 
-/-- The factor four from separating the starts, and two binary ranges. -/
-def classLoss (k : ℕ) : ℕ := 4 * (4 * Search.logK k)^2
+/-- The factor four from separating the starts, and one binary degree range. -/
+def classLoss (k : ℕ) : ℕ := 4 * (4 * Search.logK k)
 
 end LargeTransversals.Upper.Physical
 

@@ -1,38 +1,52 @@
-# Graph Theory Results
+# Transversal numbers of longest paths and cycles
 
-## LPT/LCT · Transversal numbers of longest paths and cycles
+[Paper (PDF)](lpt-lct/lptlct.pdf) · [Lean 4 project](lpt-lct/lean/) · [Original question](lpt-lct/lean/LPTLCT.lean) · [Verification guide](lpt-lct/lean/README.md)
 
-[Paper (PDF)](lpt-lct/lptlct.pdf) · [Lean 4 project](lpt-lct/lean/) · [Main theorems](lpt-lct/lean/LPTLCT/Upper/Quantitative/Main.lean) · [Lean entry point](lpt-lct/lean/LPTLCT.lean)
+**The main theorems are fully formalized in Lean 4.**
 
-**Fully formalized in Lean 4.**
+How many vertices are needed to meet every longest path? Let $P(n)$ be
+the largest answer among connected graphs on $n$ vertices. Define $C(n)$
+analogously for longest cycles in two-connected graphs. For some
+absolute $c>0$ and every sufficiently large $n$,
 
-No constant number of vertices suffices to meet all longest paths, even
-in bipartite graphs of any fixed positive vertex connectivity. For every
-sufficiently large order $n$, the same examples have longest-path and
-longest-cycle transversal numbers at least $c_r\log n$.
-In particular, there are four-connected bipartite graphs in which
-neither family has a common vertex.
+$$
+c\log n\le\min\{P(n),C(n)\}\le\max\{P(n),C(n)\}\le n^{1/3}(\log n)^A.
+$$
 
-There is an absolute constant $A$ such that, for all sufficiently large $n$,
-every connected $n$-vertex graph has a set of fewer than $n^{1/3}(\log n)^A$ vertices
-meeting every longest path. In a two-connected graph a single set works
-for every pair of distinct ends and for every choice of an edge through
-which a cycle must be longest.
+The proof gives $A=10^{14}$. This exponent is far from optimized.
+The [statement in Lean](lpt-lct/lean/LPTLCT.lean) uses the least positive
+integer that works for every graph of the corresponding order.
 
-Let $p$ be the maximum number of pairwise vertex-disjoint members of a
-family of paths longest between their ends and cycles longest through
-specified edges. For $n/p$ sufficiently large the transversal number is
-less than $p(n/p)^{1/3}(\log(n/p))^A$. Connected bipartite examples require
-at least $c\,p\log(n/p)$ vertices even for the family of all longest cycles.
+## Main results
 
-The paper also proves two estimates for paths with prescribed ends.
-For instance, if a matching of $m\ge2$ edges joins two disjoint paths,
-a path between the ends of the first uses at least
-$m/(10^7\lceil\log_2 m\rceil^4)$ matching edges.
+- **High connectivity.** For every positive integer $r$ there are bipartite
+  graphs of vertex connectivity exactly $r$ in which both transversal
+  numbers grow at least logarithmically. For each $k\ge1$ and every sufficiently large order, one graph
+  realizes the value $k+1$ for both families and their union. The construction allows either high minimum
+  degree or logarithmic girth. This includes the case $r=4$.
+- **One set for all choices of ends.** In a two-connected graph one set
+  meets all paths longest between their own distinct ends, and all cycles
+  longest through a specified edge. The ends and edge may vary.
+- **Packing and covering.** For any family of such paths and cycles with
+  at most $p$ pairwise vertex-disjoint members, the bound is
+  $p(n/p)^{1/3}(\log(n/p))^A$ for large $n/p$. Connected bipartite
+  examples require at least $c\,p\log(n/p)$ vertices even for the family
+  of all longest cycles.
+- **Matching between paths.** If a matching of $m\ge2$ edges joins two
+  disjoint paths, some path between the ends of the first uses at least
+  $m/(10^7\lceil\log_2 m\rceil^4)$ matching edges.
 
-The paper and Lean development use the same absolute logarithmic exponent
-for the intersecting and packing bounds. In the
-proof of the exit lemma the article discards all affected blocks at once
-and obtains short links by counting vertices. The formal proof handles
-the two block sizes separately and groups disjoint links of least total
-order by length. See the [proof guide and verification instructions](lpt-lct/lean/README.md).
+## Verification
+
+With [elan](https://github.com/leanprover/elan) and Python 3 installed,
+run the following from the repository root.
+
+```sh
+cd lpt-lct/lean
+python3 verify.py --cache --all
+```
+
+The verifier builds from the pinned dependencies, checks the axiom set
+and replays exported proofs with Lean's kernel. See the
+[theorem index](lpt-lct/lean/README.md#guide-to-the-paper) for individual
+statements and their proof files.

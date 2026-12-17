@@ -22,11 +22,9 @@ open Filter Search Real
 
 variable {k d : ℕ}
 
-private theorem exponent_room {e a : ℕ} (h : 10^6 * (e + 1) ≤ a) :
-    ((e + 32 : ℕ) : ℝ) ≤ (a : ℝ) * (1/10000) := by
-  have h' : (10:ℝ)^6 * (e + 1) ≤ a := by exact_mod_cast h
-  push_cast
-  linarith only [h',Nat.cast_nonneg (α := ℝ) e]
+private theorem exponent_room :
+    ((Form.exponent + 32 : ℕ) : ℝ) ≤ (D : ℝ) * (1/10000) := by
+  norm_num [D,Form.exponent]
 
 theorem entry_digits (g : Regular k) : 1000000 ≤ logK k := by
   have h : 1 ≤ Schedule.scale (rounds k) :=
@@ -42,7 +40,7 @@ theorem entry_pay (g : Regular k) (hd : d ≤ Form.exponent + 32) :
     _ ≤ (logK k : ℝ)^(Form.exponent + 32) := pow_le_pow_right₀ one hd
     _ = (logK k : ℝ)^((Form.exponent + 32 : ℕ) : ℝ) := (rpow_natCast _ _).symm
     _ ≤ (logK k : ℝ)^((D:ℝ) * (1/10000:ℝ)) :=
-      rpow_le_rpow_of_exponent_le one (exponent_room D_room)
+      rpow_le_rpow_of_exponent_le one exponent_room
     _ = ((logK k : ℝ)^D)^(1/10000:ℝ) := rpow_natCast_mul (by positivity) _ _
     _ = _ := by
       rw [← g.power,← rpow_mul hp]

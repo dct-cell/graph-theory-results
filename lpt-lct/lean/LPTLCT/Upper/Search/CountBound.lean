@@ -491,144 +491,6 @@ section
 noncomputable section
 
 /-!
-# A search stage from a genuine parent supply
-
-The comparison order is the order in which the older starts point
-forwards. The support of a parent includes its original tail. The
-associated history still avoids the tails of every sampled label.
--/
-
-namespace LargeTransversals.Upper.Search.Count
-open Finset SimpleGraph Grow Forbid
-
-variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {P D : Finset V}
-    {σ : ℕ} {t base : Track G P σ} {C : Config t} {frame : Inherit.Frame base}
-    {B : Barriers} {W : ℕ → Window} {g d cap k : ℕ} {rev : Bool}
-    {S : Inherit.Supply base frame D cap} {X : Finset ℕ} {p i : ℕ}
-
-namespace Previous
-
-theorem opt_bound (S : Inherit.Supply base frame D cap) (i : ℕ) :
-    ∀ p ∈ S.parents i, p ≤ base.p.length :=
-  fun _ hp => frame.valid _ (S.sampled (S.options _ hp))
-
-theorem member (h : p ∈ (ofSupply S rev).parents i) :
-    p ≤ base.p.length ∧ Pattern.flip (!rev) base.p.length p ∈
-      S.parents (Pattern.flip (!rev) base.p.length i) := by
-  obtain ⟨j,hj,rfl⟩ := mem_image.mp h
-  have le := opt_bound S _ _ hj
-  rw [Pattern.flip_flip (!rev) le]
-  exact ⟨Pattern.flip_le _ le,hj⟩
-
-theorem pooled (h : p ∈ X.biUnion (ofSupply S rev).parents) :
-    p ≤ base.p.length ∧ Pattern.flip (!rev) base.p.length p ∈ S.pool := by
-  obtain ⟨i,_,hp⟩ := mem_biUnion.mp h
-  exact ⟨(member hp).1,S.options _ (member hp).2⟩
-
-theorem reflected (h : p ∈ X.biUnion (ofSupply S rev).parents) :
-    Form.reflectBand (!rev) base.p.length ((ofSupply S rev).anchors p) =
-      S.band (Pattern.flip (!rev) base.p.length p) := by
-  have hp := (pooled h).2
-  obtain ⟨dir,hd⟩ := S.aligned _ hp
-  exact reflected_twice _ _ (S.length _ hp) hd
-
-theorem past (S : Inherit.Supply base frame D cap) (rev : Bool) (X : Finset ℕ) :
-    Form.Areas base frame D (!rev) (X.biUnion (ofSupply S rev).parents)
-      (ofSupply S rev).anchors (ofSupply S rev).area := by
-  constructor
-  · intro i hi
-    rw [reflected hi]
-    exact S.held _ (pooled hi).2
-  · intro i hi j hj ne
-    obtain ⟨a,b⟩ := pooled hi
-    obtain ⟨c,d⟩ := pooled hj
-    exact S.separate _ b _ d (fun he => ne ((flip_inj _ a c).mp he))
-  · exact fun _ hi => S.away _ (pooled hi).2
-
-theorem windows (X : Finset ℕ)
-    (dir : ∀ p ∈ S.pool, (S.band p).Directed rev)
-    (width : ∀ p ∈ S.pool, 50 * ((S.band p).hi - (S.band p).lo) ≤ d) :
-    Shape.Bands (X.biUnion (ofSupply S rev).parents) (ofSupply S rev).anchors
-      true base.p.length d := by
-  constructor
-  · intro p hp
-    obtain ⟨le,h⟩ := pooled hp
-    change Pattern.flip (!rev) base.p.length (S.band (Pattern.flip (!rev) base.p.length p)).root = p
-    rw [S.root _ h,Pattern.flip_flip _ le]
-  · intro p hp
-    have h := (pooled hp).2
-    exact reflected_direction _ (S.length _ h) (dir _ h)
-  · intro p hp
-    exact reflected_hi _ (S.length _ (pooled hp).2)
-  · intro p hp
-    have h := (pooled hp).2
-    exact (congrArg (50 * ·) (reflected_width (!rev) (S.length _ h))).le.trans (width _ h)
-  · intro p hp q hq ne
-    have a := past S rev X
-    apply Finset.disjoint_left.mpr
-    intro y hy hz
-    exact Finset.disjoint_left.mp (a.apart _ hp _ hq ne)
-      (on_area a hp hy) (on_area a hq hz)
-
-theorem gate (hi : i ∈ X) (hp : p ∈ (ofSupply S rev).parents i) :
-    ∃ job, Inherit.Registered base
-      (Form.reflectBand (!rev) base.p.length ((ofSupply S rev).anchors p))
-      ((ofSupply S rev).area p) (Pattern.flip (!rev) base.p.length i) cap job ∧
-      Form.OffTails base frame (!rev) (X.biUnion (ofSupply S rev).parents) job := by
-  have pooledP := mem_biUnion.mpr ⟨i,hi,hp⟩
-  rw [reflected pooledP]
-  obtain ⟨job,reg,no⟩ := S.offTails (member hp).2
-  exact ⟨job,reg,fun _ h => no _ (pooled h).2⟩
-
-end Previous
-
-theorem supply_stage {S : Inherit.Supply base frame C.D cap}
-    (s : Supplied C B W g d cap k S rev) :
-    Stage C B W g base frame (Previous.ofSupply S rev) false rev d cap k := by
-  have len := align_length s.reading
-  refine ⟨s.toGeometry,s.reading,?_,s.miss,s.reserved,s.unreserved,?_,?_,?_,?_,?_,?_,
-    fun _ => s.sectors,?_,?_⟩
-  · intro p hp
-    exact S.sampled (Previous.pooled hp).2
-  · intro p hp v hv _ nd
-    have h := (Previous.pooled hp).2
-    exact s.stopped _ h _ (S.links _ h hv) nd
-  · intro _
-    have a := Previous.windows (Active C false) s.direction s.width
-    exact (show Shape.Bands _ _ true t.p.length d from len.symm ▸ a)
-  · exact fun _ => Previous.past S rev _
-  · intro _ p hp
-    obtain ⟨le,h⟩ := Previous.pooled hp
-    have hs := s.stationary _ h
-    have e : Shape.view false t.p.length p =
-        Pattern.flip rev base.p.length (Pattern.flip (!rev) base.p.length p) := by
-      rw [len]
-      cases rev <;> simp [Shape.view,Pattern.flip]
-    rw [e]
-    exact hs
-  · exact fun _ _ hp => s.stopped _ (Previous.pooled hp).2
-  · exact fun _ _ hi _ hp => s.separate _ hi _ (Previous.pooled hp).2
-  · intro _ x hx
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
-    have e := turn_coord s.reading false (s.toCore.root_le hi)
-    change Pattern.flip (!rev) base.p.length (Shape.view false t.p.length i) = _ at e
-    unfold Previous.ofSupply
-    dsimp only
-    rw [e,flip_card _ (Previous.opt_bound S _)]
-    exact s.many i hi
-  · exact fun _ _ hi _ hp => Previous.gate hi hp
-
-end LargeTransversals.Upper.Search.Count
-
-end
-
-end
-
-section
-
-noncomputable section
-
-/-!
 # The first-arrival and common-terminal estimates on a physical search
 
 The only circuit input here is the realization of the older class.
@@ -644,9 +506,9 @@ variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {z : Arms G F X σ a} {frame : Inherit.Frame z.t}
     {t : Track G z.P σ} {C : Config t} {A : State C}
     {B : Barriers} {W : ℕ → Window} {g cap k K j : ℕ}
-    {old : Previous V} {ini rev : Bool} {r : Rates}
+    {old : Previous V} {rev : Bool} {r : Rates}
 
-theorem Stage.bound (st : Stage C B W g z.t frame old ini rev z.d.length cap k)
+theorem Stage.bound (st : Stage C B W g z.t frame old true rev z.d.length cap k)
     (safe : A.Safe B.walls) (D_eq : C.D = z.d.support.toFinset)
     (labels : C.labels.card = r.m) (factor : Form.factor k 1 ≤ r.factor)
     (real : Inherit.Realization z K cap j frame)
@@ -659,25 +521,10 @@ theorem Stage.bound (st : Stage C B W g z.t frame old ini rev z.d.length cap k)
   have bound := Form.bound (st.distinct safe.toRecorded first ind) st.ready
     (st.geometry safe.toRecorded first) live hn real gain
   have bd := entry_bounds st.toCore first
-  rw [entries_card ini bd,Rates.first,← labels,
-    keys_card ini (fun _ hi => st.toCore.root_le hi),
-    receivers_card ini (fun e h => (bd e h).2) C.block]
+  rw [entries_card true bd,Rates.first,← labels,
+    keys_card true (fun _ hi => st.toCore.root_le hi),
+    receivers_card true (fun e h => (bd e h).2) C.block]
   exact bound.trans (Nat.mul_le_mul_left _ factor)
-
-/-- Combined statement including the time slice and deletion of
-expensive labels. -/
-theorem Stage.solve (st : Stage C B W g z.t frame old ini rev z.d.length cap k)
-    (safe : A.Safe B.walls) (D_eq : C.D = z.d.support.toFinset)
-    (factor : Form.factor k 1 ≤ r.factor)
-    (real : Inherit.Realization z K cap j frame)
-    (gain : 4*((z.hi-z.lo)+12*K*cap+12*cap+σ) < z.d.length)
-    (fam : Intersecting F) (budget : Budget C F B r)
-    (exterior : ∀ d < C.T, (A.active.biUnion fun i => off A i d).card ≤ r.wall)
-    {q loss volume : ℕ} (fits : r.Fits q loss volume) :
-    Nonempty (Solution A F r q loss volume) :=
-  solve_of_bound fam budget safe (st.toTerrain.cuts safe.toRecorded)
-    (st.toTerrain.unoccupied safe.toRecorded)
-    (st.bound safe D_eq budget.labels factor real gain) exterior fits
 
 end LargeTransversals.Upper.Search.Count
 

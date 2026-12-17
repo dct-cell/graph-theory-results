@@ -19,13 +19,7 @@ open Finset Search Real
 
 variable {ξ : ℝ} {k m s n N d g h b f u : ℕ}
 
-theorem factor_zero (h : ℕ) : Form.factor h 0 ≤ Form.factor h 1 := by
-  have r : Form.reserve 0 ≤ Form.reserve 1 := by
-    unfold Form.reserve
-    exact Nat.add_le_add_right (Nat.mul_le_mul_left _ (by decide)) _
-  have d : Form.demand h 0 ≤ Form.demand h 1 :=
-    Nat.add_le_add_right (Nat.mul_le_mul_right _ r) _
-  exact Nat.add_le_add_left (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ d)) _
+theorem factor_zero (h : ℕ) : Form.factor h 0 ≤ Form.factor h 1 := le_rfl
 
 theorem groupCost_le (a : Number.Scale ξ k) (layer : Number.Layer ξ k m s)
     (mesh : Number.Mesh ξ k n d g m) (len : N ≤ n) (fixed : f ≤ 10*m)

@@ -932,36 +932,37 @@ the physical return paths themselves could intersect one another. -/
 theorem disjoint (fit : a.Fits (τ F) (Fintype.card V) σ)
     (v : LowArm z wall c) (apart : Disjoint u.p.support.toFinset v.p.support.toFinset) :
     Disjoint (u.ball a.w) (v.ball a.w) := by
-  refine Finset.disjoint_left.mpr ?_
-  intro x hu hv
-  obtain ⟨A,ca,avoid,ht,xa,price⟩ := costBall_mem.mp hv
-  have atTip : v.tip ∈ A := by
-    obtain ⟨w,hw,h⟩ := not_disjoint_iff.mp ht
-    exact mem_singleton.mp h ▸ hw
-  have av : Disjoint A u.closed :=
-    Disjoint.mono_left (subset_costBall ca avoid ht price)
-      (v.separated fit u.connected u.touch u.meet_D
-        (Disjoint.mono_right (erase_subset _ _) (u.closed_disjoint v apart)) (by
-          have := fit.cheap
-          have := u.closed_price
-          omega))
-  have avoidD : Disjoint A z.d.support.toFinset := Disjoint.mono_right subset_union_left avoid
-  have cv := v.connected.union ca (not_disjoint_iff.mpr
-    ⟨v.tip,mem_union_right _ v.tip_mem,atTip⟩)
-  have ds : Disjoint (v.closed ∪ A) (u.p.support.toFinset.erase u.tip) :=
-    Disjoint.mono_right (erase_subset _ _)
-      (disjoint_union_left.mpr ⟨v.closed_disjoint u apart.symm,
-        Disjoint.mono_right subset_union_right av⟩)
-  have piece : ∀ y ∈ v.closed ∪ A, y ∈ z.d.support.toFinset → y ∈ z.piece := by
-    intro y hy hd
-    exact v.meet_D y ((mem_union.mp hy).resolve_right
-      (fun h => disjoint_left.mp avoidD h hd)) hd
-  have budget : a.w + h F z.d.support.toFinset (v.closed ∪ A) ≤ 3*a.w := by
-    have := v.joined_price atTip price
-    omega
-  exact disjoint_left.mp (u.separated fit cv
-    (fun h => v.touch (disjoint_union_left.mp h).1) piece ds budget)
-      hu (mem_union_right _ xa)
+  by_contra overlap
+  have off : Disjoint (v.ball a.w) u.cut := by
+    apply Disjoint.mono_right (show u.cut ⊆ u.closed by rw [u.closed_eq]; exact subset_insert ..)
+    exact v.separated fit u.connected u.touch u.meet_D
+      (Disjoint.mono_right (erase_subset _ _) (u.closed_disjoint v apart)) (by
+        have := fit.cheap
+        have := u.closed_price
+        omega)
+  obtain ⟨A,conn,avoid,first,last,price⟩ := costBall_bridge overlap off
+  have away := (disjoint_union_right.mp avoid).1
+  have av : Disjoint (v.closed ∪ A) (u.p.support.toFinset.erase u.tip) :=
+    disjoint_union_left.mpr ⟨(v.closed_disjoint u apart.symm).mono_right (erase_subset _ _),
+      (disjoint_union_right.mp (disjoint_union_right.mp avoid).2).2⟩
+  refine u.fork.no_ear fit u.simple u.diff u.len u.away u.clear
+    (v.connected.union conn (not_disjoint_iff.mpr ⟨v.tip,mem_union_right _ v.tip_mem,last⟩))
+    (fun h => v.touch (disjoint_union_left.mp h).1) (mem_union_right _ first) ?_ ?_ ?_
+  · intro y hy hp
+    by_contra ne
+    exact disjoint_left.mp av hy (mem_erase.mpr ⟨ne,hp⟩)
+  · intro y hy hd
+    exact v.meet_D _ ((mem_union.mp hy).resolve_right (fun h => disjoint_left.mp away h hd)) hd
+  have eq : u.fork.core ∪ (v.closed ∪ A) ∪ u.p.support.toFinset = u.cut ∪ v.cut ∪ A := by
+    rw [show u.fork.core ∪ _ ∪ u.p.support.toFinset = u.closed ∪ v.closed ∪ A from
+      by unfold closed; ac_rfl, u.closed_eq,v.closed_eq]
+    ext x
+    simp only [mem_union,mem_insert]
+    grind
+  rw [eq]
+  rw [union_assoc] at price
+  exact (h_split ..).trans ((Nat.add_le_add
+    ((h_union_le ..).trans (Nat.add_le_add u.cut_price v.cut_price)) price).trans (by omega))
 
 /-- Total count of inexpensive arms; no simultaneous routing of all
 the test gates is needed. -/

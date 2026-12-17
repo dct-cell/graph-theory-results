@@ -202,21 +202,8 @@ theorem avoid_row (large : Rate.Large ξ k) (lev : Level ξ k m s R) :
 deducting untouched labels from the chosen donor. -/
 theorem donor_floor (large : Rate.Large ξ k) (lev : Level ξ k m s R) :
     Rate.LB k ((s/10)/(16*classLoss k)) (1-η ξ/12) := by
-  have upper : UB k (16*classLoss k) (3*sl ξ) := by
-    have h := (large.constant 1024 (by decide)).mul (large.log_le.power 2) large
-    rw [show 16 * classLoss k = 1024 * (logK k)^2 by unfold classLoss; ring]
-    apply h.mono large
-    norm_num
-    linarith
-  have supply : LB k s (1-η ξ/1000) := lev.supply
-  have tenth : LB k (s/10) (1 - 3*sl ξ) := by
-    apply supply.remove large (large.constant 10 (by decide)) (by decide)
-    · unfold sl
-      linarith only [large.ηpos]
-    · unfold sl η
-      linarith only [large.small]
   have loss : 0 < 16*classLoss k := by unfold classLoss logK; positivity
-  apply tenth.remove large upper loss
+  apply (ClassCounts.tenth large (s := s) lev.supply).remove large (ClassCounts.loss large) loss
   · unfold sl
     linarith only [large.ηpos]
   · unfold η

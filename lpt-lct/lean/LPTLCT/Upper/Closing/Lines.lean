@@ -262,19 +262,11 @@ theorem s_le (lev : Level ξ k m s R) : s ≤ k :=
   (Nat.le_mul_of_pos_left s (show 0 < logK k by unfold logK; omega)).trans lev.small
 
 theorem supply_tenth (g : Large ξ k) (lev : Level ξ k m s R) :
-    LB k (s/10) (1-3*sl ξ) := by
-  have supply : LB k s (1-η ξ/1000) := lev.supply
-  apply supply.remove g (g.constant 10 (by decide)) (by decide)
-  · unfold sl
-    linarith only [g.ηpos]
-  · unfold sl η
-    linarith only [g.small]
+    LB k (s/10) (1-3*sl ξ) :=
+  ClassCounts.tenth g (s := s) lev.supply
 
-theorem class_cost (g : Large ξ k) : UB k (16*classLoss k) (3*sl ξ) := by
-  rw [show 16 * classLoss k = 1024 * (logK k)^2 by unfold classLoss; ring]
-  apply ((g.constant 1024 (by decide)).mul (g.log_le.power 2) g).mono g
-  norm_num
-  linarith
+theorem class_cost (g : Large ξ k) : UB k (16*classLoss k) (3*sl ξ) :=
+  ClassCounts.loss g
 
 theorem index_size (g : Large ξ k) (lev : Level ξ k m s R) :
     m < 2^(4*logK k) := by
@@ -284,33 +276,20 @@ theorem index_size (g : Large ξ k) (lev : Level ξ k m s R) :
   unfold η
   linarith only [g.pos]
 
-theorem price_lines (g : Large ξ k) (lev : Level ξ k m s R) :
+theorem short_lines (g : Large ξ k) (lev : Level ξ k m s R) :
     ∃ A : LineFamily R (s/10) (width ξ k), ∃ C : Class A,
       C.ClearStarts ∧ C.Pruned m (classLoss k) := by
   have count := supply_tenth g lev
-  have pos := count.pos g
   have size : m > 0 := LB.pos (x := 1-η ξ) lev.mlo g
-  have volume : ∀ i, (R.row i).C.card + s/2 ≤ (s/2-s/10)*width ξ k := by
+  have volume : ∀ i, (R.row i).C.card ≤ (s/2-s/10)*width ξ k := by
     intro i
     have reg : UB k (R.row i).C.card (2-ξ+gain ξ) := lev.volume i
-    have small := g.own.1.shrink (show s/2 ≤ k from (Nat.div_le_self _ _).trans (s_le lev))
     have low : LB k (s/2-s/10) (1-3*sl ξ) := count.enlarge (by omega)
-    have total : UB k ((R.row i).C.card+s/2) (2-ξ+gain ξ+sl ξ) := by
-      apply reg.add small g le_rfl
-      unfold gain
-      linarith only [g.small,g.pos]
-    apply total.le (low.mul (up_lo k (1-ξ+2*gain ξ)) g) g
+    apply reg.le (low.mul (up_lo k (1-ξ+2*gain ξ)) g) g
     unfold sl η gain
     linarith only [g.pos]
-  have time : width ξ k ≤ k^4 := by
-    apply (g.up_hi (x:=1-ξ+2*gain ξ) (by unfold gain; linarith only [g.small])).le
-      (g.own.2.power 4) g
-    norm_num
-    unfold gain sl η
-    linarith only [g.pos]
-  obtain ⟨A⟩ := tenth_lines R (by omega) volume
-  obtain ⟨C,clear,pr⟩ := A.pruned_all size pos (index_size g lev) (binary_limit time)
-  rw [show 4*(4*logK k)*(4*logK k) = classLoss k by unfold classLoss;ring] at pr
+  obtain ⟨A⟩ := tenth_lines R ((up_lo _ _).pos g) volume
+  obtain ⟨C,clear,pr⟩ := A.pruned_all size (count.pos g) (index_size g lev)
   exact ⟨A,C,clear,pr⟩
 
 /-- When the number of parents is small, the lower bound on incidences
@@ -369,7 +348,7 @@ theorem first_choice (g : Large ξ k) (lev : Level ξ k m s R) :
     Advance ξ k R ∨ ∃ A : LineFamily R (s/10) (width ξ k), ∃ C : Class A,
       C.ClearStarts ∧ C.Pruned m (classLoss k) ∧
       LB k C.degree (1-6*gain ξ) := by
-  obtain ⟨A,C,clear,pr⟩ := price_lines g lev
+  obtain ⟨A,C,clear,pr⟩ := short_lines g lev
   by_cases hi : LB k C.degree (1-6*gain ξ)
   · exact Or.inr ⟨A,C,clear,pr,hi⟩
   exact Or.inl (sparse_columns g lev pr hi)

@@ -2,7 +2,6 @@ module
 
 public import LPTLCT.Upper.Physical.DonorDefs
 public import LPTLCT.Upper.Rail.Detours
-public import LPTLCT.Upper.Physical.Greedy
 public import Mathlib.Algebra.BigOperators.Fin
 
 @[expose] public section
@@ -165,90 +164,6 @@ theorem ordered_len (W : Finset V) (i : Fin m) :
   rw [← X.ordered_set W i,List.toFinset_card_of_nodup (X.ordered_nodup W i)]
 
 end Receivers
-
-end LargeTransversals.Upper.Physical
-
-end
-
-end
-
-section
-
-noncomputable section
-
-namespace LargeTransversals.Upper.Physical
-
-open Finset
-open SimpleGraph
-
-variable {V : Type*} [DecidableEq V] {G : SimpleGraph V}
-
-/-!
-# Realizing an alternating chain as a path
-
-Successive steps share a single labelled point. Their private sets are
-disjoint and avoid every label. The conclusion accounts for every edge of
-each selected step, and also covers a chain of length zero.
--/
-
-theorem assemble {n : ℕ} (label : Fin (n+1) → V) (inj : Function.Injective label)
-    (body : Fin n → Finset V) (apart : Pairwise (fun i j => Disjoint (body i) (body j)))
-    (off : ∀ i j, label j ∉ body i) (len : Fin n → ℕ)
-    (step : ∀ i : Fin n, ∃ p : G.Walk (label i.castSucc) (label i.succ),
-      p.IsPath ∧ len i ≤ p.length ∧
-      p.support.toFinset ⊆ insert (label i.castSucc) (insert (label i.succ) (body i))) :
-    ∃ p : G.Walk (label 0) (label (Fin.last n)),
-      p.IsPath ∧ (∑ i, len i) ≤ p.length ∧
-      p.support.toFinset ⊆ univ.image label ∪ univ.biUnion body := by
-  induction n with
-  | zero =>
-    refine ⟨.nil,.nil,by simp,?_⟩
-    simp only [Walk.support_nil,List.toFinset_cons,List.toFinset_nil,insert_empty_eq]
-    exact singleton_subset_iff.mpr (mem_union_left _ (mem_image_of_mem label (mem_univ 0)))
-  | succ n ih =>
-    let rest (i : Fin (n+1)) := label i.succ
-    let cell (i : Fin n) := body i.succ
-    obtain ⟨q,hq,lq,sq⟩ :=
-      ih rest (inj.comp (Fin.succ_injective _)) cell (fun i j ne =>
-        apart ((Fin.succ_injective _).ne ne)) (fun i j => off _ _) (fun i => len i.succ)
-        (fun i => step i.succ)
-    have firstStep := step 0
-    simp only [Fin.castSucc_zero] at firstStep
-    obtain ⟨p,hp,lp,sp⟩ := firstStep
-    have clean : ∀ v ∈ p.support, v ∈ q.support → v = label (Fin.succ (0 : Fin (n+1))) := by
-      intro v hv hw
-      have a := mem_insert.mp (sp (List.mem_toFinset.mpr hv))
-      have b := mem_union.mp (sq (List.mem_toFinset.mpr hw))
-      rcases a with first | a
-      · rcases b with hit | hit
-        · obtain ⟨i,_,eq⟩ := mem_image.mp hit
-          have ee : i.succ = 0 := inj (eq.trans first)
-          exact (Fin.succ_ne_zero _ ee).elim
-        · obtain ⟨i,_,hi⟩ := mem_biUnion.mp hit
-          exact (off i.succ _ (first ▸ hi)).elim
-      rcases mem_insert.mp a with e | bx
-      · exact e
-      rcases b with hit | hit
-      · obtain ⟨i,_,eq⟩ := mem_image.mp hit
-        change label i.succ = v at eq
-        exact (off 0 i.succ (eq.symm ▸ bx)).elim
-      · obtain ⟨i,_,hi⟩ := mem_biUnion.mp hit
-        exact (Finset.disjoint_left.mp (apart (Fin.succ_ne_zero i)) hi bx).elim
-    refine ⟨p.append q,join_path hp hq clean,?_,?_⟩
-    · rw [Fin.sum_univ_succ,Walk.length_append]
-      exact Nat.add_le_add lp lq
-    rw [vertices_append]
-    apply union_subset
-    · refine sp.trans (insert_subset (mem_union_left _ (mem_image_of_mem _ (mem_univ _)))
-        (insert_subset (mem_union_left _ (mem_image_of_mem _ (mem_univ _))) ?_))
-      exact fun _ h => mem_union_right _ (mem_biUnion.mpr ⟨0,mem_univ _,h⟩)
-    · refine sq.trans (union_subset_union ?_ ?_)
-      · intro v hv
-        obtain ⟨i,_,eq⟩ := mem_image.mp hv
-        exact mem_image.mpr ⟨i.succ,mem_univ _,eq⟩
-      · intro v hv
-        obtain ⟨i,_,hi⟩ := mem_biUnion.mp hv
-        exact mem_biUnion.mpr ⟨i.succ,mem_univ _,hi⟩
 
 end LargeTransversals.Upper.Physical
 
@@ -514,48 +429,6 @@ theorem join (i a b) (ne : a ≠ b) :
       (subset_union_left.trans ((subset_insert _ _).trans (subset_insert _ _))))
 
 end Cables
-
-end LargeTransversals.Upper.Physical
-
-end
-
-end
-
-section
-
-noncomputable section
-
-namespace LargeTransversals.Upper.Physical
-
-open Finset
-open SimpleGraph
-
-variable {V : Type*} [DecidableEq V] {G : SimpleGraph V}
-
-variable {I : Type*} [DecidableEq I] {W U Z P : Finset V}
-  {R Δ B : ℕ}
-
-/-!
-# The geometry of a clean tile
-
-A tile stores a protected private set outside all labels. Every pair of
-marks of that tile can be joined inside that set, with length certified both
-by its spacing in the tile and by the minimum length of the spokes.
--/
-
-structure Geometry (G : SimpleGraph V) (Q : Greedy.Grid I V W U R Δ B)
-    (Z P : Finset V) (w : ℕ) where
-  body : I → Finset V
-  apart : ∀ i ∈ Q.tiles, ∀ j ∈ Q.tiles, i ≠ j → Disjoint (body i) (body j)
-  no_mark : ∀ i ∈ Q.tiles, ∀ j ∈ Q.tiles, ∀ y ∈ Q.marks j, y ∉ body i
-  free : ∀ i ∈ Q.tiles, Disjoint (body i) Z
-  safe : ∀ i ∈ Q.tiles, Disjoint (body i) P
-  outside : ∀ i ∈ Q.tiles, ∀ y ∈ Q.marks i, y ∉ U → y ∉ Z
-  clean : Disjoint W P
-  inside : U ⊆ Z
-  walk : ∀ i ∈ Q.tiles, ∀ x ∈ Q.marks i, ∀ y ∈ Q.marks i, x ≠ y →
-    ∃ p : G.Walk x y, p.IsPath ∧ max (Nat.dist (Q.pos i x) (Q.pos i y)) w ≤ p.length ∧
-      p.support.toFinset ⊆ insert x (insert y (body i))
 
 end LargeTransversals.Upper.Physical
 

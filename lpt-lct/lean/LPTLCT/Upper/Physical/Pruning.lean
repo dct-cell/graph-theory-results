@@ -41,7 +41,7 @@ section
 /-!
 # Rounding the class and donor counts
 
-The two logarithmic dyadic partitions and all the fixed divisors fit
+The logarithmic number of degree ranges and all fixed divisors fit
 inside a small fraction of the margin η. Lower bounds are first proved
 with floors, then transferred to the ceilings used by the receivers.
 -/
@@ -52,12 +52,12 @@ open SimpleGraph Finset Search
 
 variable {ξ : ℝ} {k s : ℕ}
 
-private theorem loss (large : Large ξ k) : UB k (16*classLoss k) (3*sl ξ) := by
-  have h := (large.constant 1024 (by decide)).mul (large.log_le.power 2) large
-  rw [show 16 * classLoss k = 1024 * (logK k)^2 by unfold classLoss; ring]
-  exact h.mono large (by norm_num; linarith)
+theorem loss (large : Large ξ k) : UB k (16*classLoss k) (3*sl ξ) := by
+  rw [show 16 * classLoss k = 256 * logK k by unfold classLoss; ring]
+  exact ((large.constant 256 (by decide)).mul large.log_le large).mono large
+    (by unfold sl; linarith only [large.ηpos])
 
-private theorem tenth (large : Large ξ k) (supply : LB k s (1 - η ξ / 1000)) :
+theorem tenth (large : Large ξ k) (supply : LB k s (1 - η ξ / 1000)) :
     LB k (s/10) (1 - 3*sl ξ) := by
   apply supply.remove large (large.constant 10 (by decide)) (by decide)
   · unfold sl
@@ -113,7 +113,7 @@ noncomputable section
 namespace LargeTransversals.Upper.Physical
 open SimpleGraph Finset
 
-/-! ## Pruning a length class without changing its stored paths -/
+/-! ## Pruning a degree class without changing its stored paths -/
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {F : Set (Finset V)} {D : Finset V} {m s L b T : ℕ}
@@ -139,7 +139,7 @@ lemma ClearStarts.subset (hc : C.ClearStarts) (sub : U.entries ⊆ C.entries) :
 accounts for at most one quarter of the original scaled mass. -/
 theorem prune (dy : C.Dyadic) (few : C.rows.card ≤ q) (pos : 0 < loss)
     (mass : q*b ≤ loss*C.entries.card) :
-    ∃ U : Class A, U.entries ⊆ C.entries ∧ U.low = C.low ∧ U.degree = C.degree ∧
+    ∃ U : Class A, U.entries ⊆ C.entries ∧ U.degree = C.degree ∧
       U.Pruned q loss := by
   have rowsCost : b*C.rows.card ≤ loss*C.entries.card :=
     (Nat.mul_le_mul_left _ few).trans ((mul_comm b q).trans_le mass)
@@ -154,12 +154,10 @@ theorem prune (dy : C.Dyadic) (few : C.rows.card ≤ q) (pos : 0 < loss)
   let U : Class A := {
     entries := H
     nonempty := nonempty
-    low := C.low
     degree := C.degree
-    pow_low := C.pow_low
     pow_degree := C.pow_degree
     serves := fun i y h => C.serves _ _ (sub h) }
-  refine ⟨U,sub,rfl,rfl,?_,?_,row⟩
+  refine ⟨U,sub,rfl,?_,?_,row⟩
   · change q*b ≤ 2*loss*H.card
     change 4*loss*C.entries.card ≤ 4*loss*H.card + (b*C.rows.card + loss*C.degree*C.gates.card)
       at left
@@ -189,40 +187,30 @@ noncomputable section
 namespace LargeTransversals.Upper.Physical
 open SimpleGraph Finset
 
-/-! ## From priced lines to a pruned dyadic class -/
+/-! ## From short lines to a pruned dyadic class -/
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {F : Set (Finset V)} {D : Finset V} {m s L b T : ℕ}
     {R : Search.Field G F D m s L}
 
 namespace LineFamily
-variable (A : LineFamily R b T) {M N : ℕ}
-
-theorem pruned (S : Finset (Fin m)) (ne : S.Nonempty) (pos : 0 < b)
-    (size : S.card < 2^M) (time : T < 2^N) :
-    ∃ C : Class A, C.rows ⊆ S ∧ C.Pruned S.card (M*N) := by
-  obtain ⟨C,sub,dy,bound⟩ := A.dyadic S ne pos size time
-  have loss : 0 < M*N := by
-    have := Nat.mul_pos (card_pos.mpr ne) pos
-    exact Nat.pos_of_mul_pos_right (this.trans_le bound)
-  obtain ⟨U,part,_,_,pr⟩ := Class.prune dy (card_le_card sub) loss bound
-  exact ⟨U,(Table.rows_mono part).trans sub,pr⟩
+variable (A : LineFamily R b T) {M : ℕ}
 
 theorem pruned_clear (S : Finset (Fin m)) (ne : S.Nonempty) (pos : 0 < b)
-    (size : S.card < 2^M) (time : T < 2^N) :
-    ∃ C : Class A, C.rows ⊆ S ∧ C.ClearStarts ∧ C.Pruned S.card (4*M*N) := by
-  obtain ⟨C,sub,clear,dy,bound⟩ := A.dyadic_clear S ne pos size time
-  have loss : 0 < 4*M*N := by
+    (size : S.card < 2^M) :
+    ∃ C : Class A, C.rows ⊆ S ∧ C.ClearStarts ∧ C.Pruned S.card (4*M) := by
+  obtain ⟨C,sub,clear,dy,bound⟩ := A.dyadic_clear S ne pos size
+  have loss : 0 < 4*M := by
     have := Nat.mul_pos (card_pos.mpr ne) pos
     exact Nat.pos_of_mul_pos_right (this.trans_le bound)
-  obtain ⟨U,part,_,_,pr⟩ := Class.prune dy (card_le_card sub) loss bound
+  obtain ⟨U,part,_,pr⟩ := Class.prune dy (card_le_card sub) loss bound
   exact ⟨U,(Table.rows_mono part).trans sub,clear.subset part,pr⟩
 
-theorem pruned_all (pos : 0 < m) (count : 0 < b) (size : m < 2^M) (time : T < 2^N) :
-    ∃ C : Class A, C.ClearStarts ∧ C.Pruned m (4*M*N) := by
+theorem pruned_all (pos : 0 < m) (count : 0 < b) (size : m < 2^M) :
+    ∃ C : Class A, C.ClearStarts ∧ C.Pruned m (4*M) := by
   have n : (univ : Finset (Fin m)).card = m := by simp
   obtain ⟨C,_,clear,pr⟩ := A.pruned_clear univ (card_pos.mp (n.trans_gt pos)) count
-    (n.trans_lt size) time
+    (n.trans_lt size)
   rw [n] at pr
   exact ⟨C,clear,pr⟩
 

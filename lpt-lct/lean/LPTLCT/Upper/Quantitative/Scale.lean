@@ -18,14 +18,12 @@ namespace LargeTransversals.Upper.Poly
 open SimpleGraph Finset Filter Search
 universe u
 
-def D : ℕ := 10^6 * (Form.exponent + 1)
+/-- Budget for powers of the binary digit count. -/
+def D : ℕ := 10^6
 
-theorem D_eq : D = 10^6 * (Form.exponent + 1) := rfl
+theorem D_ge : 10^6 ≤ D := le_rfl
 
-theorem D_ge : 10^6 ≤ D :=
-  Nat.le_mul_of_pos_right _ (Nat.succ_pos Form.exponent)
-
-theorem D_room : 10^6 * (Form.exponent+1) ≤ D := D_eq.ge
+theorem D_room : Form.exponent + 2 ≤ D := by decide
 
 def rounds (k : ℕ) := logK k / 10^14
 

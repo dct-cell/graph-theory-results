@@ -532,28 +532,12 @@ theorem volume (fit : a.Fits (τ F) (Fintype.card V) σ)
 
 theorem disjoint (fit : a.Fits (τ F) (Fintype.card V) σ)
     (B : Probe d) (apart : Disjoint A.verts B.verts) : Disjoint A.ball B.ball := by
-  apply Finset.disjoint_left.mpr
-  intro u hu hv
-  obtain ⟨U,cu,du,hitU,mu,hu'⟩ := costBall_mem.mp hu
-  obtain ⟨W,cw,dw,hitW,mw,hw'⟩ := costBall_mem.mp hv
-  obtain ⟨x,hx,xv⟩ := not_disjoint_iff.mp hitU
-  obtain ⟨y,hy,yv⟩ := not_disjoint_iff.mp hitW
-  have overlap := cu.union cw (not_disjoint_iff.mpr ⟨u,mu,mw⟩)
-  have wc : Disjoint W A.verts :=
-    Disjoint.mono_left ((subset_costBall cw dw (not_disjoint_iff.mpr ⟨_,hy,yv⟩) hw').trans
-      (costBall_mono (by omega))) (B.far fit A.toStart apart.symm)
-  have avoid : Disjoint W A.banned :=
-    disjoint_union_right.mpr ⟨(disjoint_union_right.mp dw).1,wc⟩
-  apply A.no_bridge fit B.toStart apart (R := U ∪ W)
-  · exact B.connected.adj overlap B.y_mem
-      (mem_union_right _ ((mem_singleton.mp yv) ▸ hy)) B.edge
-  · exact mem_union_left _ ((mem_singleton.mp xv) ▸ hx)
-  · exact disjoint_union_left.mpr ⟨du,avoid⟩
-  · have sub : B.banned ⊆ A.banned ∪ B.verts :=
-      union_subset (subset_union_left.trans subset_union_left) subset_union_right
-    rw [two_mul]
-    exact (h_union_le _ _ _ _).trans (Nat.add_le_add
-      ((h_anti F U subset_union_left).trans hu') ((h_anti F W sub).trans hw'))
+  by_contra overlap
+  have off : Disjoint B.ball A.verts :=
+    Disjoint.mono_left (costBall_mono (by omega)) (B.far fit A.toStart apart.symm)
+  obtain ⟨U,conn,avoid,first,last,cost⟩ := costBall_bridge overlap off
+  exact A.no_bridge fit B.toStart apart (B.connected.adj conn B.y_mem last B.edge)
+    first avoid (by rwa [two_mul])
 
 end Probe
 end ArmPiece

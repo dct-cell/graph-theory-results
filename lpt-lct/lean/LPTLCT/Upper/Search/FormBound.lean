@@ -544,7 +544,7 @@ theorem exclude (h : Distinct scene X M d μ) (ready : Ready scene X d μ initia
     (gain : 4*((z.hi-z.lo)+12*K*cap+12*cap+σ) < z.d.length)
     (w : Witness scene M initial (2^d)) : False := by
   classical
-  obtain ⟨p,good⟩ := w.good_of_table Pattern.table
+  obtain ⟨p,good⟩ := w.certificate
   obtain ⟨s⟩ := ge.cuts h ready hn good
   have test := s.test (A := A) rev (fun x hx => live.roots x (w.pool_mem h hx))
     (fun x hx => live.rank x (w.pool_mem h hx))
@@ -555,13 +555,13 @@ theorem exclude (h : Distinct scene X M d μ) (ready : Ready scene X d μ initia
 
 /-- The number of chosen first arrivals, with the physical exclusion built in.
 The block count only includes the receivers that were actually selected. -/
-theorem bound (h : Distinct scene X M d μ) (ready : Ready scene X d μ initial)
-    (ge : Shape.Geometry scene X M initial z.t.p.length z.d.length current older)
-    (live : Live z.t A z.d.support.toFinset cap scene X M initial rev current older area past)
+theorem bound (h : Distinct scene X M d μ) (ready : Ready scene X d μ true)
+    (ge : Shape.Geometry scene X M true z.t.p.length z.d.length current older)
+    (live : Live z.t A z.d.support.toFinset cap scene X M true rev current older area past)
     (hn : z.t.p.length ≤ 2^d) (real : Realization z K cap j A)
     (gain : 4*((z.hi-z.lo)+12*K*cap+12*cap+σ) < z.d.length) :
     M.card ≤ (X.card + (M.image fun e => scene.block e.2).card) * factor d μ :=
-  estimate scene X M d μ initial h ready (exclude h ready ge live hn real gain)
+  estimate scene X M d μ h ready (exclude h ready ge live hn real gain)
 
 end LargeTransversals.Upper.Search.Form
 

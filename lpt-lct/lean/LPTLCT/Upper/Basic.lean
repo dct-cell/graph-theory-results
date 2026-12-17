@@ -747,6 +747,25 @@ theorem costBall_step (m : x ∈ costBall G F S X r) (e : G.Adj x y) (hs : y ∉
   rw [union_singleton]
   exact (h_insert_le _ _ _ _).trans (Nat.add_le_add_right cost 1)
 
+/-- Two witnesses may have been chosen after different deletions.
+If the ball about y misses the private deletion at x, their union is a
+valid witness from x to y after both deletion costs have been charged. -/
+theorem costBall_bridge {D : Finset V}
+    (overlap : ¬ Disjoint (costBall G F (D ∪ S) {x} r) (costBall G F (D ∪ T) {y} t))
+    (away : Disjoint (costBall G F (D ∪ T) {y} t) S) :
+    ∃ A, ConnectedOn G A ∧ Disjoint A (D ∪ S) ∧ x ∈ A ∧ y ∈ A ∧
+      h F (D ∪ S ∪ T) A ≤ r+t := by
+  obtain ⟨v,ha,hb⟩ := not_disjoint_iff.mp overlap
+  obtain ⟨A,ca,sa,xa,va,pa⟩ := costBall_mem.mp ha
+  obtain ⟨B,cb,sb,yb,vb,pb⟩ := costBall_mem.mp hb
+  have off := away.mono_left (subset_costBall cb sb yb pb)
+  have sub : D ∪ T ⊆ D ∪ S ∪ T := union_subset_union subset_union_left (Subset.refl _)
+  refine ⟨A ∪ B,ca.union cb (not_disjoint_iff.mpr ⟨v,va,vb⟩),
+    disjoint_union_left.mpr ⟨sa,disjoint_union_right.mpr ⟨(disjoint_union_right.mp sb).1,off⟩⟩,
+    mem_union_left _ (by simpa using xa),mem_union_right _ (by simpa using yb),?_⟩
+  exact (h_union_le ..).trans (Nat.add_le_add
+    ((h_anti F A subset_union_left).trans pa) ((h_anti F B sub).trans pb))
+
 theorem costBall_disjoint (far : Disjoint (costBall G F S X w) Y)
     (small : r + t ≤ w) : Disjoint (costBall G F S X r) (costBall G F S Y t) := by
   apply Finset.disjoint_left.mpr

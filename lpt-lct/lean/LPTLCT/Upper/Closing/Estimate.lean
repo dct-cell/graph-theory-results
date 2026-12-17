@@ -1,8 +1,7 @@
 module
 
 public import LPTLCT.Upper.Physical.Pruning
-public import LPTLCT.Upper.Closing.Triples
-public import LPTLCT.Upper.Closing.Repeated
+public import LPTLCT.Upper.Closing.Selection
 public import LPTLCT.Upper.Rail.Theorems
 
 @[expose] public section
@@ -12,12 +11,12 @@ section
 noncomputable section
 
 /-!
-# Common scales for the two closing arguments at order below the cube
+# Common scales for the triple selection at order below the cube
 
 All powers have base the transversal number k. The exponent v of the
 missed block is measured after the rows and their donor have been fixed.
-Only the bounds on the table and the clipping allowance enter the two
-arithmetic comparisons.
+Only the bounds on the table and the clipping allowance enter the final
+comparison.
 -/
 
 namespace LargeTransversals.Upper.Physical.CubeGain
@@ -26,8 +25,7 @@ open Finset Filter Real Search Rate SimpleGraph
 
 abbrev loss (ξ : ℝ) : ℝ := ξ / 100
 def wide (ξ v : ℝ) (k : ℕ) := Rate.up k (v + 10 * loss ξ)
-def high (ξ v : ℝ) (k : ℕ) := Rate.up k (v + 20 * loss ξ)
-def triples (ξ : ℝ) (k : ℕ) := Rate.down k (1 - 2 * loss ξ)
+def triples (ξ : ℝ) (k : ℕ) := Rate.down k (1 - 8 * loss ξ)
 
 /-- Bounds on the surviving donor terminals, full receiving table and
 column degrees. N can count columns from before the donor selection. -/
@@ -39,7 +37,7 @@ structure TableSize (ξ : ℝ) (k K M N r₀ Δ : ℕ) : Prop where
   row_degree : LB k r₀ (1 - loss ξ)
   degree : LB k Δ (1 - 7 * loss ξ)
 
-/-- The same measured block is used for the large and small list cases. -/
+/-- The scale v is determined by the circumference of the missed block. -/
 structure At (ξ v : ℝ) (k c B : ℕ) : Prop where
   lo : 0 ≤ v
   hi : v ≤ 1 - ξ
@@ -105,19 +103,8 @@ theorem measure (order : UB k n (2 + (1 - ξ))) (nr : r ≤ n) (nc : c ≤ n)
   obtain ⟨lo',hi',low,upper⟩ := ArmNumbers.measure g.base top g.ηpos.le coeff order.val lo hi
   exact ⟨_,lo',hi',low,upper,q.clipped order nr nc low⟩
 
-theorem width (a : At ξ v k c B) : 10000 ≤ wide ξ v k := by
-  apply (q.large.constant 10000 (by decide)).le (up_lo _ _) q.large
-  unfold sl η loss
-  linarith only [q.large.pos,a.lo]
-
 theorem width_hi (a : At ξ v k c B) : UB k (wide ξ v k) (v + 10 * loss ξ + sl ξ) :=
   q.large.up_hi (by unfold loss; linarith only [q.large.pos,a.lo])
-
-theorem degree (d : TableSize ξ k K M N r₀ Δ) (a : At ξ v k c B) :
-    wide ξ v k ≤ Δ := by
-  apply (q.width_hi a).le d.degree q.large
-  unfold sl η loss
-  linarith only [q.large.pos,a.hi]
 
 theorem dirty (d : TableSize ξ k K M N r₀ Δ) (a : At ξ v k c B) :
     100 * B * wide ξ v k ≤ K * Δ := by
@@ -127,7 +114,7 @@ theorem dirty (d : TableSize ξ k K M N r₀ Δ) (a : At ξ v k c B) :
   unfold sl η loss
   linarith only [g.pos]
 
-/-- Common comparison for chains whose count does not exceed k. -/
+/-- Common comparison for triples whose count does not exceed k. -/
 theorem gain {h span : ℕ} {u w : ℝ} (a : At ξ v k c B)
     (count : LB k h u) (many : h ≤ k) (length : LB k span w)
     (space : loss ξ + (1 + v + η ξ) < -η ξ + w + u) :
@@ -145,57 +132,30 @@ theorem gain {h span : ℕ} {u w : ℝ} (a : At ξ v k c B)
   rw [← rpow_add g.kpos,← rpow_add g.kpos] at right
   exact (left.trans_lt (rpow_lt_rpow_of_exponent_lt g.base space)).trans_le right
 
-end Ready
-
-end LargeTransversals.Upper.Physical.CubeGain
-
-end
-
-end
-
-section
-
-noncomputable section
-
-/-! # Short lists, restored to full rows in each of many rounds -/
-
-namespace LargeTransversals.Upper.Physical.CubeGain
-
-open Search Rate
-
-variable {ξ c₀ v : ℝ} {k c B K M N r₀ Δ : ℕ}
-
-/-- When short lists carry half the incidences we can afford many
-separate chains on five rows. Each gains at least r₀/64 edges. -/
-theorem Ready.short (q : Ready ξ c₀ k)
-    (d : TableSize ξ k K M N r₀ Δ) (a : At ξ v k c B) :
-    Repeated K M N r₀ Δ B (wide ξ v k) (high ξ v k) (r₀/64) ∧
-      (high ξ v k:ℝ)^(loss ξ) * c < c₀ * ((r₀/64:ℕ):ℝ) * high ξ v k := by
+/-- The same values of r and h work for a triple obtained in one row
+and for a star assembled from three rows. -/
+theorem budget (d : TableSize ξ k K M N r₀ Δ) (a : At ξ v k c B) :
+    Budget K M N r₀ Δ B (wide ξ v k) (triples ξ k) ∧
+      (triples ξ k:ℝ)^(loss ξ) * c < c₀ * (wide ξ v k:ℝ) * triples ξ k := by
   have g := q.large
   have pos := g.pos
-  have top := g.small
-  have lower := a.lo
-  have upper := a.hi
   have mass := d.stock.mul d.degree g
   have width := q.width_hi a
-  have ht : 0 ≤ v + 20 * loss ξ := by unfold loss; linarith
-  have count := g.up_hi ht
-  have fresh : 10000 * high ξ v k ≤ K := by
-    apply ((g.constant 10000 (by decide)).mul count g).le d.stock g
+  have top : UB k (triples ξ k) (1-8*loss ξ) := down_hi _ _
+  have count : LB k (triples ξ k) (1-8*loss ξ-sl ξ) :=
+    g.down_lo (by unfold sl η loss; linarith only [g.small])
+  have fresh : 10000 * triples ξ k ≤ K := by
+    apply ((g.constant 10000 (by decide)).mul top g).le d.stock g
     unfold sl η loss
-    linarith only [upper,pos]
-  have gap : LB k (r₀ / 64) (1 - 2 * loss ξ) := by
-    refine d.row_degree.remove g (g.constant 64 (by decide)) (by decide) ?_ ?_
-    · unfold sl η loss
-      linarith only [pos]
-    · unfold loss
-      linarith only [top]
+    linarith only [pos]
   have total : UB k (K+B) (1 + (1-ξ) - v + 3*η ξ) := by
     apply (g.own.1.shrink d.stock_hi).add a.dirt g <;>
-      unfold sl <;> linarith only [upper,g.ηpos]
-  refine ⟨⟨mass.pos g, (up_lo _ _).pos g, q.degree d a, ?_, q.dirty d a,
-    ?_, ?_, Nat.mul_div_le _ _, ?_, fresh⟩, ?_⟩
+      unfold sl <;> linarith only [a.hi,g.ηpos]
+  refine ⟨⟨mass.pos g,(up_lo _ _).pos g,?_,?_,q.dirty d a,?_,?_,fresh,?_⟩,?_⟩
   · apply ((g.constant 100 (by decide)).mul d.rows g).le mass g
+    unfold sl η loss
+    linarith only [pos]
+  · apply ((g.constant 100 (by decide)).mul d.columns g).le mass g
     unfold sl η loss
     linarith only [pos]
   · have bound : 4096*(K+B)*wide ξ v k ≤ K*r₀ := by
@@ -207,33 +167,20 @@ theorem Ready.short (q : Ready ξ c₀ k)
       _ = 4096*(K+B)*wide ξ v k*Δ := by ring
       _ ≤ K*r₀*Δ := Nat.mul_le_mul_right _ bound
       _ = _ := by ring
-  · apply (((g.constant 640 (by decide)).mul d.columns g).mul width g).le
-      (mass.mul d.row_degree g) g
+  · apply ((g.constant 64 (by decide)).mul width g).le d.row_degree g
     unfold sl η loss
-    linarith only [pos,upper]
-  · apply (g.constant 5 (by decide)).le gap g
+    linarith only [a.hi,pos]
+  · apply ((g.constant 10000 (by decide)).mul top g).le d.degree g
     unfold sl η loss
-    linarith only [top]
-  · have many : high ξ v k ≤ k := by have := d.stock_hi; omega
-    apply q.gain a (up_lo _ _) many gap
-    unfold η loss
+    linarith only [pos]
+  · have cap : triples ξ k ≤ k := by have := d.stock_hi; omega
+    apply q.gain a count cap (up_lo _ _)
+    unfold sl η loss
     linarith only [pos]
 
-end LargeTransversals.Upper.Physical.CubeGain
+end Ready
 
-end
-
-end
-
-section
-
-/-! # The two closing tests on one fixed missed block -/
-
-namespace LargeTransversals.Upper.Physical.CubeGain
-open Finset SimpleGraph
-
-/-- The donor data permit any subset of attachments. In both closing
-arguments here we use all available attachments. -/
+/-- Closing a fixed missed block with the full set of donor gates. -/
 def Closing (ξ : ℝ) (k : ℕ) : Prop :=
   ∀ {V : Type} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {F : Set (Finset V)} {D H W P J : Finset V} {m s L b T r₀ Δ : ℕ}
@@ -249,84 +196,14 @@ def Closing (ξ : ℝ) (k : ℕ) : Prop :=
     k * circumference G J ≤ 10^7 * Fintype.card V →
     TableSize ξ k W.card (Table.rows X.E).card C.gates.card r₀ Δ → False
 
-end LargeTransversals.Upper.Physical.CubeGain
-
-end
-
-section
-
-noncomputable section
-
-/-! # Width and number of the three-contact detours from long lists -/
-
-namespace LargeTransversals.Upper.Physical.CubeGain
-open Search Rate
-
-variable {ξ c₀ v : ℝ} {k c B K M N r₀ Δ : ℕ}
-
-/-- Only one wide interval per triple is required. The common block
-bounds can therefore be used with no further choice of a sample. -/
-theorem Ready.triple_size (q : Ready ξ c₀ k)
-    (d : TableSize ξ k K M N r₀ Δ) (a : At ξ v k c B) :
-    10000 * triples ξ k ≤ K ∧
-      (triples ξ k:ℝ)^(loss ξ) * c <
-        c₀ * ((wide ξ v k / 100 : ℕ) : ℝ) * triples ξ k := by
-  have g := q.large
-  have small := g.small
-  have pos := g.pos
-  have top : UB k (triples ξ k) (1-2*loss ξ) := down_hi _ _
-  have count : 10000 * triples ξ k ≤ K := by
-    apply ((g.constant 10000 (by decide)).mul top g).le d.stock g
-    unfold sl η loss
-    linarith only [pos]
-  have count_low : LB k (triples ξ k) (1-2*loss ξ-sl ξ) :=
-    g.down_lo (by unfold sl η loss; linarith only [small])
-  have width : LB k (wide ξ v k / 100) (v+9*loss ξ) := by
-    refine (up_lo _ _).remove g (g.constant 100 (by decide)) (by decide) ?_ ?_
-    · unfold sl η loss
-      linarith only [pos]
-    · unfold loss
-      linarith only [pos,a.lo]
-  have cap : triples ξ k ≤ k := by have := d.stock_hi; omega
-  refine ⟨count,q.gain a count_low cap width ?_⟩
-  unfold sl η loss
-  linarith only [pos]
-
-end LargeTransversals.Upper.Physical.CubeGain
-
-end
-
-end
-
-section
-
-/-!
-# Closing both branches on the same missed block
-
-With all donor attachments protected, the five-row chains force
-at least half the mass onto long lists. A single clean interval
-then supplies each required triple. Both steps use the very same
-protected subgraph and missed block.
--/
-
-namespace LargeTransversals.Upper.Physical.CubeGain
-
-open Finset Filter SimpleGraph
-
-variable {ξ c₀ : ℝ} {k : ℕ}
-
 theorem Ready.closing (q : Ready ξ c₀ k) (rail : Rail.Three (loss ξ) c₀) : Closing ξ k := by
   intro V _ _ G F D H W P J m s L b T r₀ Δ R A C x X e Z cov inside attached many
     d base dj cy order lo hi table
   have nc := (circumference_le_card G J).trans (card_le_univ _)
   obtain ⟨v,a⟩ := q.measure order (card_le_univ P) nc lo hi
-  obtain ⟨budget,price⟩ := q.short table a
-  have heavy := X.heavy_cube (cov W (Subset.refl _)) many budget rail d cy base
-    (inside W (Subset.refl _)) dj (attached W (Subset.refl _) _) price
-  obtain ⟨room,excess⟩ := q.triple_size table a
+  obtain ⟨budget,excess⟩ := q.budget table a
   have full := cov W (Subset.refl _)
-  obtain ⟨gate,inj,mem,⟨cables⟩⟩ := X.long_cables full many
-    (q.width a) (q.degree table a) room heavy (q.dirty table a)
+  obtain ⟨gate,inj,mem,⟨cables⟩⟩ := X.cables full many budget
   obtain ⟨back⟩ := attached W (Subset.refl _) _ gate inj mem (by
     intro y _
     suffices #{z : Fin (triples ξ k) × Fin 3 | gate z.1 z.2 ∈ ({y} : Finset V)} ≤ 1
@@ -346,5 +223,7 @@ theorem eventually_closing (pos : 0 < ξ) (small : ξ ≤ 1/1000) :
   exact q.closing rail
 
 end LargeTransversals.Upper.Physical.CubeGain
+
+end
 
 end

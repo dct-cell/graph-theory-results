@@ -20,9 +20,7 @@ section
 
 The first coordinate of an arrival is its base, the second is the least
 coordinate of its receiver. Its contact position can be given separately.
-A uniform estimate for separated subproblems will be used twice, first
-for bases and then for parent coordinates. This works without charging
-a receiver once for each sending sector.
+We charge each pair to the first binary cut separating its two coordinates.
 -/
 
 namespace LargeTransversals.Upper.Search.Split
@@ -42,42 +40,12 @@ def InitialEstimate (X Y : Finset ℕ) (E : Finset (ℕ × ℕ)) (K : ℕ) : Pro
     F ⊆ E → F ⊆ A ×ˢ B → Apart A B →
       F.card ≤ (A.card + B.card) * K
 
-/-- Input from the ordered word argument in a left search.
-The chosen parents may depend on the subproblem. Within it the same
-choices are possible in every receiver for that base. -/
-def LeftEstimate (X Y : Finset ℕ) (E : Finset (ℕ × ℕ))
-    (parents : ℕ → Finset ℕ) (C K : ℕ) : Prop :=
-  ∀ (A B : Finset ℕ) (F : Finset (ℕ × ℕ)) (P : ℕ → Finset ℕ),
-    A ⊆ X → B ⊆ Y → F ⊆ E → F ⊆ A ×ˢ B →
-    (∀ x ∈ A, P x ⊆ parents x) → (∀ x ∈ A, C ≤ (P x).card) →
-    Apart A B → Apart (A.biUnion P) B →
-      F.card ≤ (A.card + B.card) * K
-
-/-- Outcome of selecting a common level and orientation for the next search. -/
-structure SectorChoice (gates : Finset ℕ) (parents : ℕ → Finset ℕ)
-    (L d : ℕ) (sign : Bool) (keep : Finset ℕ) (pool : ℕ → Finset ℕ) : Prop where
-  depth : d < L
-  sub : keep ⊆ gates
-  many : gates.card ≤ 2 * L * keep.card
-  restrict : ∀ y ∈ keep, pool y ⊆ parents y
-  retain : ∀ y ∈ keep, (parents y).card ≤ L * (pool y).card
-  side : ∀ y ∈ keep, y / 2^d % 2 = sign.toNat
-  sector : ∀ y ∈ keep, ∀ p ∈ pool y, p / 2^(d+1) = y / 2^(d+1)
-  opposite : ∀ y ∈ keep, ∀ p ∈ pool y, p / 2^d % 2 = (!sign).toNat
-
 end LargeTransversals.Upper.Search.Split
 
 end
 
 section
-
-/-!
-# A common sector pair for the next generation
-
-The cells at level d are intervals of size 2^d.  Each base chooses a
-level at which many eligible parents lie across its middle cut. A single
-level and side work simultaneously for a large set of bases.
--/
+/-! ## The first split between a base and a receiver -/
 
 namespace LargeTransversals.Upper.Search.Split
 
@@ -159,59 +127,6 @@ theorem split_exists {x y L : ℕ} (hx : x < 2^L) (hy : y < 2^L) (hne : x ≠ y)
   cases h₃ : bit d x <;> cases h₄ : bit d y <;> first
     | rfl
     | simp only [h₃, h₄, Bool.toNat_true, Bool.toNat_false] at hx' hy'; omega
-
-/-- Take a largest part of a finite cover. The parts need not be disjoint. -/
-theorem large_part {α ι : Type*} [DecidableEq α] {S : Finset α}
-    {J : Finset ι} (T : ι → Finset α) (hj : J.Nonempty)
-    (hc : ∀ x ∈ S, ∃ j ∈ J, x ∈ T j) :
-    ∃ j ∈ J, S.card ≤ J.card * (T j).card := by
-  obtain ⟨j, h, hm⟩ := exists_max_image J (fun i => (T i).card) hj
-  have hsub : S ⊆ J.biUnion T := fun x hx => mem_biUnion.mpr (hc x hx)
-  exact ⟨j, h, (card_le_card hsub).trans (card_biUnion_le_card_mul J T _ hm)⟩
-
-theorem many_opposite {L y : ℕ} {S : Finset ℕ}
-    (hL : 0 < L) (hy : y < 2^L) (hp : ∀ p ∈ S, p < 2^L) :
-    ∃ d < L, (S.erase y).card ≤ L * (part d (sector d y) (!(bit d y)) S).card := by
-  let T : ℕ → Finset ℕ := fun d => part d (sector d y) (!(bit d y)) S
-  have hc : ∀ p ∈ S.erase y, ∃ d ∈ range L, p ∈ T d := by
-    intro p h
-    obtain ⟨hne, hmem⟩ := mem_erase.mp h
-    obtain ⟨d, hd, hs, hb⟩ := split_exists (hp p hmem) hy hne
-    exact ⟨d, mem_range.mpr hd, mem_part.mpr ⟨hmem, hs, hb⟩⟩
-  obtain ⟨d, hd, hm⟩ := large_part T (nonempty_range_iff.mpr hL.ne') hc
-  rw [card_range] at hm
-  exact ⟨d, mem_range.mp hd, hm⟩
-
-/-- Simultaneous gate and parent thinning before constructing the parent trees. -/
-theorem sectorChoice {L : ℕ} {gates : Finset ℕ} {parents : ℕ → Finset ℕ}
-    (hL : 0 < L)
-    (hG : ∀ y ∈ gates, y < 2^L)
-    (hP : ∀ y ∈ gates, ∀ p ∈ parents y, p < 2^L)
-    (hne : ∀ y ∈ gates, y ∉ parents y) :
-    ∃ d sign keep pool, SectorChoice gates parents L d sign keep pool := by
-  let T (z : ℕ × Bool) (y : ℕ) :=
-    part z.1 (sector z.1 y) (!z.2) (parents y)
-  let U (z : ℕ × Bool) := gates.filter fun y =>
-    bit z.1 y = z.2 ∧ (parents y).card ≤ L * (T z y).card
-  let J := range L ×ˢ (univ : Finset Bool)
-  have hJ : J.Nonempty := ⟨(0, false), mem_product.mpr ⟨mem_range.mpr hL, mem_univ _⟩⟩
-  have hc : ∀ y ∈ gates, ∃ z ∈ J, y ∈ U z := by
-    intro y hy
-    obtain ⟨d, hd, hm⟩ := many_opposite hL (hG y hy) (hP y hy)
-    rw [erase_eq_of_notMem (hne y hy)] at hm
-    exact ⟨(d, bit d y), mem_product.mpr ⟨mem_range.mpr hd, mem_univ _⟩,
-      mem_filter.mpr ⟨hy, rfl, hm⟩⟩
-  obtain ⟨z, hz, hm⟩ := large_part U hJ hc
-  have hj : J.card = 2 * L := by simp [J, Nat.mul_comm]
-  rw [hj] at hm
-  refine ⟨z.1, z.2, U z, T z, mem_range.mp (mem_product.mp hz).1,
-    filter_subset _ _, hm, fun y _ => part_sub _ _ _ _, ?_, ?_, ?_, ?_⟩
-  · exact fun _ hy => (mem_filter.mp hy).2.2
-  · intro y hy
-    rw [bit_toNat, (mem_filter.mp hy).2.1]
-  · exact fun _ _ _ hp => (mem_part.mp hp).2.1
-  · intro y hy p hp
-    rw [bit_toNat, (mem_part.mp hp).2.2]
 
 end LargeTransversals.Upper.Search.Split
 
@@ -347,18 +262,7 @@ end
 
 section
 
-/-!
-# Global first-arrival bounds from the separated order tests
-
-The initial argument separates bases from receivers. For a left search
-the resulting problems are split again, now separating eligible parents
-from receivers. The first separation persists on taking subsets.
-
-A local comparison sees either all bases and chosen parents on one side
-of the receivers, or all bases and all chosen parents on opposite sides.
-In the latter case monotonicity of the sector index forces one sector
-pair. No bound on the number of pairs is used.
--/
+/-! ## Summing over the levels of the binary partition -/
 
 namespace LargeTransversals.Upper.Search.Split
 
@@ -366,12 +270,6 @@ open Finset
 
 variable {X Y : Finset ℕ} {E : Finset (ℕ × ℕ)} {parents : ℕ → Finset ℕ}
   {C L K : ℕ}
-
-theorem Apart.ne {A B : Finset ℕ} (h : Apart A B)
-    {x y : ℕ} (hx : x ∈ A) (hy : y ∈ B) : x ≠ y := by
-  rcases h with h | h
-  · exact (h x hx y hy).ne
-  · exact (h y hy x hx).ne'
 
 /-- At most one diagonal entry per base is charged directly. -/
 theorem initial (hE : E ⊆ X ×ˢ Y)
@@ -409,47 +307,6 @@ theorem initial (hE : E ⊆ X ×ˢ Y)
       (card_le_card hsub).trans (card_union_le _ _)
     _ ≤ (X.card + Y.card) + 2 * L * ((X.card * 1 + Y.card) * K) :=
       Nat.add_le_add (card_image_le.trans (Nat.le_add_right _ _)) hp
-    _ = _ := by ring
-
-/-- A uniform parent budget suffices. The extra one accounts for the
-possibility that the receiver coordinate itself is an eligible parent. -/
-theorem left (hE : E ⊆ X ×ˢ Y)
-    (hX : ∀ x ∈ X, x < 2^L)
-    (hY : ∀ y ∈ Y, y < 2^L)
-    (hP : ∀ x ∈ X, ∀ p ∈ parents x, p < 2^L)
-    (hC : 0 < C)
-    (hsize : ∀ x ∈ X, C * L + 1 ≤ (parents x).card)
-    (hlocal : LeftEstimate X Y E parents C K) :
-    E.card ≤ (X.card + Y.card) * (1 + 4 * L^2 * (C * L + 1) * K) := by
-  choose! S hsub hcard using fun x hx => exists_subset_card_eq (hsize x hx)
-  suffices hi : InitialEstimate X Y E (2 * L * (C * L + 1) * K) by
-    exact (initial hE hX hY hi).trans_eq (by ring)
-  intro A B F hA hB hF hbox hap
-  have hc : ∀ e ∈ F, ∃ d < L,
-      C ≤ (part d (sector d e.2) (!(bit d e.2)) (S e.1)).card := by
-    intro e he
-    obtain ⟨hx, hy⟩ := mem_product.mp (hbox he)
-    have hx' := hA hx
-    have hy' := hY _ (hB hy)
-    obtain ⟨l, hl, _⟩ := split_exists (hX _ hx') hy' (hap.ne hx hy)
-    have hL : 0 < L := Nat.zero_lt_of_lt hl
-    obtain ⟨d, hd, hm⟩ := many_opposite hL hy'
-      (fun p h => hP _ hx' p (hsub _ hx' h))
-    have hge : L * C ≤ ((S e.1).erase e.2).card := by
-      rw [Nat.mul_comm, card_erase_eq_ite, hcard _ hx']
-      split <;> omega
-    exact ⟨d, hd, Nat.le_of_mul_le_mul_left (hge.trans hm) hL⟩
-  have hl : SliceEstimate A B F S C K := by
-    intro U V T Q hU hV hT hbox' hq hq' hsep
-    exact hlocal U V T Q (hU.trans hA) (hV.trans hB) (hT.trans hF) hbox'
-      (fun x hx => (hq x hx).trans (hsub x (hA (hU hx)))) hq' (hap.mono hU hV) hsep
-  calc
-    F.card ≤ 2 * L * ((A.card * (C * L + 1) + B.card) * K) :=
-      pack hbox hC (fun x hx => (hcard x (hA hx)).le) hc hl
-    _ ≤ 2 * L * (((A.card + B.card) * (C * L + 1)) * K) := by
-      rw [Nat.add_mul A.card B.card]
-      exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _
-        (Nat.add_le_add_left (Nat.le_mul_of_pos_right _ (Nat.succ_pos _)) _))
     _ = _ := by ring
 
 end LargeTransversals.Upper.Search.Split

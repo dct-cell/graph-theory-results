@@ -117,13 +117,7 @@ section
 
 noncomputable section
 
-/-!
-# Static inputs from an older generation
-
-The supplied bands and parents have original coordinates. Their
-comparison coordinates read that generation forwards, hence use
-the opposite of the current reversal flag.
--/
+/-! ## Starting with no reserved positions -/
 
 namespace LargeTransversals.Upper.Search.Count
 open Finset SimpleGraph Grow Forbid
@@ -131,30 +125,6 @@ open Finset SimpleGraph Grow Forbid
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {P D : Finset V}
     {σ : ℕ} {t base : Track G P σ} {C : Config t} {frame : Inherit.Frame base}
     {B : Barriers} {W : ℕ → Window} {g d cap k : ℕ}
-
-/-- The previous supply in comparison coordinates. -/
-def Previous.ofSupply (S : Inherit.Supply base frame D cap) (rev : Bool) : Previous V where
-  parents i := (S.parents (Pattern.flip (!rev) base.p.length i)).image
-    (Pattern.flip (!rev) base.p.length)
-  anchors p := Form.reflectBand (!rev) base.p.length (S.band (Pattern.flip (!rev) base.p.length p))
-  area p := S.area (Pattern.flip (!rev) base.p.length p)
-
-/-- The supply already records its histories. No further assumptions
-on a later search or on the activated labels are needed. -/
-structure Supplied (C : Config t) (B : Barriers) (W : ℕ → Window) (g d cap k : ℕ)
-    (S : Inherit.Supply base frame C.D cap) (rev : Bool) : Prop
-    extends Geometry C B W g d cap k where
-  reading : t = if rev then base.reverse else base
-  miss : Disjoint P C.D
-  reserved : ∀ v ∈ frame.reserve, v ∉ C.D → v ∈ C.stop
-  unreserved : ∀ i ∈ C.labels, Disjoint (t.span i (W i).hi) frame.reserve
-  stopped : ∀ p ∈ S.pool, ∀ v ∈ S.area p, v ∉ C.D → v ∈ C.stop
-  separate : ∀ i ∈ C.labels, ∀ p ∈ S.pool, Disjoint (t.span i (W i).hi) (S.area p)
-  stationary : ∀ p ∈ S.pool, SingleBlock C (Pattern.flip rev base.p.length p)
-  direction : ∀ p ∈ S.pool, (S.band p).Directed rev
-  width : ∀ p ∈ S.pool, 50 * ((S.band p).hi - (S.band p).lo) ≤ d
-  sectors : Nonempty (Form.Sectors (Active C false) (Previous.ofSupply S rev).parents)
-  many : ∀ i ∈ C.labels, Form.demand k 1 ≤ (S.parents (Pattern.flip rev base.p.length i)).card
 
 /-- The initial ground frame has no earlier reservations. -/
 theorem initial_stage {frame : Inherit.Frame t}
