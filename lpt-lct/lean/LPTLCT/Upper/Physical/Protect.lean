@@ -1,5 +1,6 @@
 module
 
+public import LPTLCT.Upper.Physical.DonorReceivers
 public import LPTLCT.Upper.Physical.Project
 
 @[expose] public section
@@ -17,7 +18,7 @@ open SimpleGraph Finset
 
 The terminal labels are vertices of G. Their private paths are the
 original lines, still disjoint after trimming at their first visit to
-the missed block. The protection cost is measured off D.
+the missed block.
 -/
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
@@ -120,21 +121,6 @@ theorem Z_gates (sub : U ⊆ d.W) : Disjoint (d.gates \ U) (d.Z U) := by
   obtain ⟨y,hy,vy⟩ := mem_biUnion.mp hv
   exact n ((d.spoke_gate (sub hy) (d.gates_sub h) vy).symm ▸ hy)
 
-theorem Z_cost (sub : U ⊆ d.W) :
-    h F D (d.Z U ∪ d.W) ≤ h F D d.ear.verts + U.card*T + b := by
-  have volume : (U.biUnion d.spoke).card ≤ U.card*T := by
-    apply card_biUnion_le_card_mul
-    intro y hy
-    rw [d.spoke_eq (sub hy)]
-    exact C.short _ _ _
-  have cost : h F D d.H ≤ h F D d.ear.verts := by
-    apply τ_mono
-    intro Q hq
-    exact ⟨hq.1,fun hd => hq.2 (disjoint_union_right.mpr ⟨hq.1.2,hd⟩)⟩
-  exact (h_union_le F D _ _).trans (Nat.add_le_add
-    ((h_union_le F D _ _).trans (Nat.add_le_add cost ((h_le_card _ _ _).trans volume)))
-    ((h_le_card _ _ _).trans d.candidate_bound))
-
 /-- An eligible donor line, oriented from the terminal to I. -/
 def intoI (hy : y ∈ d.W) : Link G {y} d.ear.I where
   x := y
@@ -179,150 +165,6 @@ def cover (hp : C.Pruned q loss) (conn : ConnectedOn G D)
       (fun eq => ne (Subtype.ext eq))).mono (ht x) (ht y)
 
 end Donor
-
-end LargeTransversals.Upper.Physical
-
-end
-
-end
-
-section
-
-noncomputable section
-
-namespace LargeTransversals.Upper.Physical
-
-open SimpleGraph Finset
-
-/-!
-# The cost of the preliminary protection
-
-In the refined estimate charge the short length class rather than
-the common upper bound T. This preserves the saving available from
-a smaller dyadic scale.
--/
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {D : Finset V} {m s L b T : ℕ}
-    {R : Search.Field G F D m s L} {A : LineFamily R b T} {C : Class A}
-
-namespace Donor
-
-variable (d : Donor C) {U : Finset V}
-
-theorem spoke_bound {y : V} (hy : y ∈ d.W) :
-    (d.spoke y).card ≤ min T (2*C.low-1) := by
-  rw [d.spoke_eq hy]
-  exact le_min (C.short _ _ _) (Nat.le_sub_one_of_lt (C.band _ _ _).2)
-
-theorem ear_cost : h F D d.H ≤ h F D d.ear.verts := by
-  apply τ_mono
-  intro Q hq
-  exact ⟨hq.1,fun hd => hq.2 (disjoint_union_right.mpr ⟨hq.1.2,hd⟩)⟩
-
-theorem Z_small (sub : U ⊆ d.W) :
-    h F D (d.Z U ∪ d.W) ≤ h F D d.ear.verts + U.card * min T (2*C.low-1) + b := by
-  have volume : (U.biUnion d.spoke).card ≤ U.card * min T (2*C.low-1) :=
-    card_biUnion_le_card_mul _ _ _ fun _ hy => d.spoke_bound (sub hy)
-  exact (h_union_le F D _ _).trans (Nat.add_le_add
-    ((h_union_le F D _ _).trans (Nat.add_le_add d.ear_cost ((h_le_card _ _ _).trans volume)))
-    ((h_le_card _ _ _).trans d.candidate_bound))
-
-theorem protected_cost (sub : U ⊆ d.W) :
-    L^5 * h F D (d.Z U ∪ d.W) ≤
-      4 * τ F + L^5 * (2*T + U.card * min T (2*C.low-1) + b) := by
-  have le := Nat.mul_le_mul_left (L^5) (d.Z_small sub)
-  rw [Nat.mul_add,Nat.mul_add] at le ⊢
-  exact le.trans ((Nat.add_le_add_right (Nat.add_le_add_right d.cheap _) _).trans_eq (by ring))
-
-end Donor
-
-end LargeTransversals.Upper.Physical
-
-end
-
-end
-
-section
-
-noncomputable section
-
-namespace LargeTransversals.Upper.Physical
-
-open SimpleGraph Finset
-
-/-!
-# Transversal costs of the two protected sets
-
-The ordinary protected set contains D, the reference ear, the donor
-labels, and all chosen donor lines. The grouped application needs only
-one extra set, the union of the group bodies. Every possible terminal
-of a group is already among the protected donor labels.
--/
-
-namespace Protect
-
-open Search Rate
-
-variable {V : Type} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {ℱ : Set (Finset V)} {D X U : Finset V} {m s k : ℕ} {ξ x p F : ℝ}
-    {R : Search.Field G ℱ D m s (logK k)}
-    {A : LineFamily R (s/10) (maxLine ξ p k)} {C : Class A}
-    {K M N r₀ Δ : ℕ} {plan : Network.Plan}
-
-theorem tenth_small (g : Large ξ k) (lev : Level ξ x p k m s R) :
-    10000 * (s/10) ≤ k :=
-  (Nat.mul_le_mul (log_large g) (Nat.div_le_self _ _)).trans lev.small
-
-theorem ordinary_cost (gl : Global G ℱ D X ξ x k) (lev : Level ξ x p k m s R)
-    (con : Concentrated ξ p k C) (d : Donor C)
-    (data : Data ξ p F k K M N r₀ Δ C.low)
-    (sample : (d.receivers con.pruned).Sampled d.W U k
-      ((k:ℝ)^(-(F+12*η ξ))) (η ξ)) :
-    10000 * h ℱ D (d.Z U ∪ d.W) ≤ 8*k := by
-  have g := data.large
-  have line := maxLine_small g data.lines
-  have b := tenth_small g lev
-  have total : d.W.card ≤ k := d.candidate_bound.trans (by omega)
-  have n : UB k U.card (1 - (F+12*η ξ) + η ξ) :=
-    sample.size_power (g.own.1.shrink total).val
-  have use := sample_small (T := maxLine ξ p k) data n
-  have ear := d.cheap
-  rw [gl.tau] at ear
-  have cost := remove_weight (log_power g) line ear
-  have sum := d.Z_small sample.sub
-  omega
-
-theorem group_cost (gl : Global G ℱ D X ξ x k) (lev : Level ξ x p k m s R)
-    (d : Donor C) (data : Data ξ p F k K M N r₀ Δ C.low)
-    (pack : Network.Package A d.i d.candidate d.S₀ plan)
-    (stock : UB k plan.K (1 - f ξ p + δ ξ p - 24*η ξ))
-    (cost : UB k plan.M (f ξ p - δ ξ p + 20*η ξ))
-    (limit : UB k plan.limit (δ ξ p - (f ξ p - F) + 5*η ξ)) :
-    10000 * h ℱ D pack.core ≤ 8*k := by
-  have g := data.large
-  have line := maxLine_small g data.lines
-  have b := tenth_small g lev
-  have bill := group_small g data.lines plan stock cost limit
-  have cut := (Nat.mul_le_mul_right _ (log_large g)).trans (R.row d.i).small
-  have row : 10000 * h ℱ D (R.row d.i).J ≤ τ ℱ :=
-    (Nat.mul_le_mul_right _ (log_power g)).trans (R.row d.i).short
-  rw [gl.tau] at cut row
-  have sum := d.pack_core_cost pack
-  rw [Nat.mul_assoc 4] at sum
-  omega
-
-theorem missed (gl : Global G ℱ D X ξ x k) {Y : Finset V}
-    (small : 2 * h ℱ D Y ≤ k) : ∃ P ∈ ℱ, Disjoint P Y := by
-  have together := h_split ℱ ∅ D Y
-  rw [empty_union] at together
-  have low := gl.cheap
-  have big := gl.big
-  obtain ⟨P,hp,avoid⟩ := exists_missed_of_h_lt
-    (show h ℱ ∅ (D ∪ Y) < τ ℱ by rw [gl.tau]; omega)
-  exact ⟨P,hp,(disjoint_union_right.mp avoid).2⟩
-
-end Protect
 
 end LargeTransversals.Upper.Physical
 
@@ -996,89 +838,6 @@ theorem donor_of_pruned (C : Class A) {q loss : ℕ} (clean : C.ClearStarts)
     omega
 
 end Class
-
-end LargeTransversals.Upper.Physical
-
-end
-
-end
-
-section
-
-noncomputable section
-
-namespace LargeTransversals.Upper.Physical
-
-open SimpleGraph Finset
-
-/-!
-# Choosing the missed member after protection
-
-For the grouped construction the same member misses the preliminary
-sample and the entire selection of groups. In particular the member
-works for every subsequent choice of leaves in those groups.
--/
-
-namespace Protect
-
-open Search Rate
-
-variable {V : Type} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {ℱ : Set (Finset V)} {D X U : Finset V} {m s k : ℕ} {ξ x p F : ℝ}
-    {R : Search.Field G ℱ D m s (logK k)}
-    {A : LineFamily R (s/10) (maxLine ξ p k)} {C : Class A}
-    {K M N r₀ Δ : ℕ} {plan : Network.Plan}
-
-theorem ordinary (gl : Global G ℱ D X ξ x k) (lev : Level ξ x p k m s R)
-    (con : Concentrated ξ p k C) (d : Donor C)
-    (data : Data ξ p F k K M N r₀ Δ C.low)
-    (sample : (d.receivers con.pruned).Sampled d.W U k
-      ((k:ℝ)^(-(F+12*η ξ))) (η ξ)) :
-    ∃ P ∈ ℱ, Disjoint P (d.Z U ∪ d.W) := by
-  have cost := ordinary_cost gl lev con d data sample
-  exact missed gl (by omega)
-
-/-- A version with spare powers to absorb floors, ceilings and fixed factors. -/
-theorem grouped_slack (gl : Global G ℱ D X ξ x k) (lev : Level ξ x p k m s R)
-    (con : Concentrated ξ p k C) (d : Donor C)
-    (data : Data ξ p F k K M N r₀ Δ C.low)
-    (sample : (d.receivers con.pruned).Sampled d.W U k
-      ((k:ℝ)^(-(F+12*η ξ))) (η ξ))
-    (pack : Network.Package A d.i d.candidate d.S₀ plan)
-    (stock : UB k plan.K (1 - f ξ p + δ ξ p - 24*η ξ))
-    (cost : UB k plan.M (f ξ p - δ ξ p + 20*η ξ))
-    (limit : UB k plan.limit (δ ξ p - (f ξ p - F) + 5*η ξ)) :
-    ∃ P ∈ ℱ, Disjoint P (d.Z U ∪ d.W) ∧
-      ∀ U' ⊆ pack.leaves, Disjoint P (d.packZ pack U' ∪ pack.leaves) := by
-  have base := ordinary_cost gl lev con d data sample
-  have extra := group_cost gl lev d data pack stock cost limit
-  have unionCost := h_union_le ℱ D (d.Z U ∪ d.W) pack.core
-  obtain ⟨P,hp,free⟩ := missed gl (Y := (d.Z U ∪ d.W) ∪ pack.core) (by omega)
-  obtain ⟨main,core⟩ := disjoint_union_right.mp free
-  refine ⟨P,hp,main,fun U' sub => ?_⟩
-  rw [d.packZ_protect pack sub]
-  obtain ⟨z,w⟩ := disjoint_union_right.mp main
-  exact disjoint_union_right.mpr ⟨disjoint_union_right.mpr
-    ⟨z.mono_right (d.H_sub_Z U),core⟩,w.mono_right (d.leaves_sub pack)⟩
-
-theorem grouped (gl : Global G ℱ D X ξ x k) (lev : Level ξ x p k m s R)
-    (con : Concentrated ξ p k C) (d : Donor C)
-    (data : Data ξ p F k K M N r₀ Δ C.low)
-    (sample : (d.receivers con.pruned).Sampled d.W U k
-      ((k:ℝ)^(-(F+12*η ξ))) (η ξ))
-    (pack : Network.Package A d.i d.candidate d.S₀ plan)
-    (stock : UB k plan.K (1 - f ξ p + δ ξ p - 30*η ξ))
-    (cost : UB k plan.M (f ξ p - δ ξ p + 15*η ξ))
-    (limit : UB k plan.limit (δ ξ p - (f ξ p - F))) :
-    ∃ P ∈ ℱ, Disjoint P (d.Z U ∪ d.W) ∧
-      ∀ U' ⊆ pack.leaves, Disjoint P (d.packZ pack U' ∪ pack.leaves) := by
-  have g := data.large
-  exact grouped_slack gl lev con d data sample pack
-    (stock.mono g (by linarith only [g.ηpos]))
-    (cost.mono g (by linarith only [g.ηpos]))
-    (limit.mono g (by linarith only [g.ηpos]))
-
-end Protect
 
 end LargeTransversals.Upper.Physical
 

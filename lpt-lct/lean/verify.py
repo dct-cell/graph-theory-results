@@ -37,8 +37,8 @@ ROOTS = [
     "LargeTransversals.Upper.elementary_bound",
     "LargeTransversals.Upper.Rail.three",
     "LargeTransversals.Upper.Rail.bcps",
-    "LargeTransversals.Upper.Search.noArms",
-    "LargeTransversals.Upper.physical_endgame",
+    "LargeTransversals.Upper.Cube.noArms",
+    "LargeTransversals.Upper.Cube.endgame",
     "LargeTransversals.Upper.Rail.three_contacts",
     "LargeTransversals.unbounded",
     "LargeTransversals.no_uniform_bound",
@@ -46,6 +46,12 @@ ROOTS = [
     "LargeTransversals.joint_upper_strict",
     "LargeTransversals.Upper.connected_count",
     "LargeTransversals.Upper.clipping_count",
+    "LargeTransversals.Upper.Search.Wiring.parity",
+    "LargeTransversals.Upper.Search.Wiring.terminals",
+    "LargeTransversals.Upper.Search.Wiring.roots",
+    "LargeTransversals.Upper.Search.CubeSeparate.separate",
+    "LargeTransversals.Upper.Physical.CubeGain.eventually_closing",
+    "LargeTransversals.Upper.Cube.exponent_of_iteration",
 ]
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

@@ -346,12 +346,6 @@ end
 
 section
 
-/-!
-# Starting the next reservation
-
-`Initial.Prepared.start` and `Next.Setup.start` both give a
-`Reserve.Start`. Its `scene` constructor selects the retained rows and its
-`attach` theorem puts the physical rows and their terminals on that scene.
--/
+/-! # The initial search and its physical row assignment -/
 
 end

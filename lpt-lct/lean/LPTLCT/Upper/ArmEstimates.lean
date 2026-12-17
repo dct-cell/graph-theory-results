@@ -61,37 +61,6 @@ theorem measure {k n d : ℕ} {b e : ℝ} (hk : 1 < (k:ℝ)) (hb : 0 ≤ b)
 
 end ArmNumbers
 
-namespace Search
-
-/-- The search may fix the exponent of the initial cycle after seeing
-its actual length. The threshold is independent of the graph. -/
-theorem global_of_arms {ξ : ℝ} (pos : 0 < ξ) (small : ξ ≤ 1/1000) :
-    ∀ᶠ k : ℕ in atTop, ∀ {V : Type*} [DecidableEq V] [Fintype V]
-      {G : SimpleGraph V} {F : Set (Finset V)} {X : Finset V}
-      {scale : ℕ} {b : ArmParams}, τ F = k →
-      (Fintype.card V:ℝ) ≤ (k:ℝ)^(2+a ξ) → Intersecting F →
-      (∀ A ∈ F, Deficit G A 0) → Pairs.Minimum 1 k F X → Standard k scale b →
-      ∀ z : Arms G F X 0 b, k*z.d.length ≤ 10^7*Fintype.card V →
-        ∃ x, Global G F z.d.support.toFinset X ξ x k := by
-  have hp : 0 < η ξ / 5000 := by unfold η; positivity
-  have enough : ∀ᶠ k : ℕ in atTop, (10:ℝ)^7 ≤ (k:ℝ)^(η ξ/5000) :=
-    tendsto_natCast_atTop_atTop.eventually
-      ((tendsto_rpow_atTop hp).eventually (eventually_ge_atTop _))
-  filter_upwards [enough,eventually_ge_atTop (10000:ℕ)] with k huge big
-  intro V _ _ G F X scale b hk ord int defi minX standard z len
-  have base : 1 < (k:ℝ) := by exact_mod_cast show 1 < k by omega
-  have bound : 0 ≤ a ξ := by unfold a; linarith
-  have dlow : k/5000 ≤ z.d.length := standard.r.ge.trans z.toAnchored.length
-  have dlo : k ≤ 10^7*z.d.length := by omega
-  obtain ⟨lo,hi,low,high⟩ := ArmNumbers.measure base bound hp.le huge ord dlo len
-  refine ⟨_,pos,small,lo,hi,by omega,ord,int,defi,hk,minX,⟨_,_,z.cycle,rfl⟩,?_,?_,?_,?_⟩
-  · rw [← standard.r]
-    exact z.toAnchored.marked
-  · exact z.cheap.trans_eq hk
-  · rwa [cycle_card z.cycle]
-  · rwa [cycle_card z.cycle]
-
-end Search
 end LargeTransversals.Upper
 
 end
@@ -566,8 +535,6 @@ section
 /-!
 # Logarithmic factors and the gain on an ordered path
 
-At the initial stage one fixed exponent 1/8 in the detour estimate is
-sufficient. The order hypothesis leaves room for sixty logarithmic factors.
 -/
 
 namespace LargeTransversals.Upper.ArmNumbers
@@ -600,81 +567,6 @@ theorem eventually_coefficient (hc : 0 < c) :
   obtain ⟨N,hN⟩ := exists_nat_gt (1/c)
   filter_upwards [eventually_logK_ge N] with k hk
   exact (div_le_iff₀ hc).mp (hN.le.trans (by exact_mod_cast hk))
-
-def Room (k n L : ℕ) : Prop :=
-  (n:ℝ)*(L:ℝ)^60*(k:ℝ)^(1/8:ℝ) < (k:ℝ)^3
-
-theorem room (pos : 0 < ξ) (hk : 1 < k) (hl : L^240 ≤ k)
-    (hn : (n:ℝ) ≤ (k:ℝ)^(2+Search.a ξ)) : Room k n L := by
-  have kbig : (1:ℝ) < k := by exact_mod_cast hk
-  have kpos := zero_lt_one.trans kbig
-  have log : (L:ℝ)^60 ≤ (k:ℝ)^(1/4:ℝ) := by
-    calc
-      _ = ((L:ℝ)^240)^(1/4:ℝ) := by
-        rw [← Real.rpow_natCast_mul (by positivity),
-          show (↑(240:ℕ):ℝ)*(1/4:ℝ) = ↑(60:ℕ) by norm_num,Real.rpow_natCast]
-      _ ≤ _ := Real.rpow_le_rpow (by positivity) (by exact_mod_cast hl) (by norm_num)
-  unfold Room
-  calc
-    _ ≤ (k:ℝ)^(2+Search.a ξ)*(k:ℝ)^(1/4:ℝ)*(k:ℝ)^(1/8:ℝ) := by gcongr
-    _ = (k:ℝ)^(2+Search.a ξ+1/4+1/8) := by rw [← Real.rpow_add kpos,← Real.rpow_add kpos]
-    _ < (k:ℝ)^(3:ℝ) := Real.rpow_lt_rpow_of_exponent_lt kbig (by unfold Search.a; linarith)
-    _ = _ := by norm_num
-
-theorem Room.order (r : Room k n L) (hk : 1 ≤ k) : n*L^60 < k^3 := by
-  have coeff := Real.one_le_rpow (show (1:ℝ) ≤ k by exact_mod_cast hk)
-    (show (0:ℝ) ≤ 1/8 by norm_num)
-  have q : (n:ℝ)*(L:ℝ)^60 < (k:ℝ)^3 :=
-    (le_mul_of_one_le_right (by positivity) coeff).trans_lt r
-  exact_mod_cast q
-
-theorem eventually_enough (pos : 0 < ξ) (depth : 8 ≤ scale) (hc : 0 < c) :
-    ∀ᶠ k : ℕ in atTop, ∀ n : ℕ, (n:ℝ) ≤ (k:ℝ)^(2+Search.a ξ) →
-      Enough k n (Search.logK k) scale ∧ Room k n (Search.logK k) ∧
-      1 ≤ (Search.logK k:ℝ)*c := by
-  filter_upwards [eventually_gt_atTop (1:ℕ),eventually_logK_ge 1000000,
-    eventually_logK_ge (40*scale),eventually_logK_pow 240,eventually_logK_pow 60,
-    eventually_coefficient hc] with k hk many base hp hsmall hcoef n order
-  have margin := room pos hk hp order
-  exact ⟨⟨many,depth,base,hsmall,Nat.lt_pow_succ_log_self (by decide) k,
-    margin.order hk.le⟩,margin,hcoef⟩
-
-/-- The detour guaranteed by the ordered-path estimate exceeds the marked
-circumference cap. Only this comparison uses a real-valued power of t. -/
-theorem Enough.long (e : Enough k n L scale) (r : Room k n L)
-    (coef : 1 ≤ (L:ℝ)*c) (kn : k ≤ n)
-    (l : ℕ) (gain : c * ((k/L^14:ℕ):ℝ) * (k/L^15:ℕ) ≤ ((k/L^15:ℕ):ℝ)^(1/8:ℝ) * l) :
-    2 ≤ l ∧ 8*0 ≤ l ∧ 4*n < k*l := by
-  have large : 4*n < k*l := by
-    by_contra! le
-    let p := k/L^14
-    let t := k/L^15
-    have kp : (k:ℝ) ≤ (L:ℝ)^15*(p:ℝ) := by
-      exact_mod_cast e.factor (m := 14) (by decide)
-    have kt : (k:ℝ) ≤ (L:ℝ)^16*(t:ℝ) := by
-      exact_mod_cast e.factor (m := 15) (by decide)
-    have size : (k:ℝ)*l ≤ 4*(n:ℝ) := by exact_mod_cast le
-    have th : (t:ℝ)^(1/8:ℝ) ≤ (k:ℝ)^(1/8:ℝ) :=
-      Real.rpow_le_rpow (by positivity) (by exact_mod_cast Nat.div_le_self k (L^15)) (by norm_num)
-    have ln : 4*L^32 ≤ L^60 :=
-      (Nat.mul_le_mul_right _ (le_trans (by decide) e.many)).trans
-        ((pow_succ' L 32).symm.le.trans (Nat.pow_le_pow_right e.pos (by decide)))
-    have log : 4*(L:ℝ)^32 ≤ (L:ℝ)^60 := by exact_mod_cast ln
-    change c*(p:ℝ)*t ≤ (t:ℝ)^(1/8:ℝ)*l at gain
-    apply (show (n:ℝ)*(L:ℝ)^60*(k:ℝ)^(1/8:ℝ) < (k:ℝ)^3 from r).not_ge
-    calc
-      (k:ℝ)^3 = (k:ℝ)*((k:ℝ)*(k:ℝ))*1 := by ring
-      _ ≤ (k:ℝ)*((L^15*(p:ℝ))*(L^16*(t:ℝ)))*((L:ℝ)*c) := by gcongr
-      _ = (k:ℝ)*(L:ℝ)^32*(c*(p:ℝ)*t) := by ring
-      _ ≤ (k:ℝ)*(L:ℝ)^32*((t:ℝ)^(1/8:ℝ)*l) := by gcongr
-      _ = (k*l:ℝ)*(L:ℝ)^32*(t:ℝ)^(1/8:ℝ) := by ring
-      _ ≤ 4*(n:ℝ)*(L:ℝ)^32*(k:ℝ)^(1/8:ℝ) := by gcongr
-      _ = (n:ℝ)*(4*(L:ℝ)^32)*(k:ℝ)^(1/8:ℝ) := by ring
-      _ ≤ _ := by gcongr
-  refine ⟨?_,Nat.zero_le _,large⟩
-  by_contra! small
-  have := Nat.mul_le_mul_left k (show l ≤ 1 by omega)
-  omega
 
 end LargeTransversals.Upper.ArmNumbers
 

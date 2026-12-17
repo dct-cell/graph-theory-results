@@ -875,72 +875,13 @@ end
 
 section
 
-noncomputable section
-
-/-!
-# Stationary positions and receivers in one generation
-
-Two different estimates are needed. The global receiver count uses
-the physical spacing of the bases. The cost of stationary positions
-in a restricted family also uses the size of this generation.
--/
-
-namespace LargeTransversals.Upper.Search.Density
-
-open Finset Filter
-
-/-- The generic allowance for pins includes the positions inherited from
-earlier generations. The order bound uses the length of the track. -/
-structure Data (ξ x p : ℝ) (k scale J n d : ℕ) (Y fixed : Finset ℕ) : Prop where
-  xlo : 0 ≤ x
-  xhi : x ≤ a ξ
-  plo : 0 ≤ p
-  phi : p ≤ a ξ - x
-  order : (n : ℝ) ≤ (k : ℝ)^(2 + a ξ)
-  low : (k : ℝ)^(1 + x - η ξ/5000) ≤ (d : ℝ)
-  inside : Y ⊆ Iic n
-  spaced : ∀ i ∈ Y, ∀ j ∈ Y, i ≠ j → d ≤ 2 * Nat.dist i j
-  size : (Y.card : ℝ) ≤ (k : ℝ)^(1 + p + η ξ/8)
-  stations : (fixed.card : ℝ) ≤ 12 * (J + 1 : ℝ) *
-    (1 + Y.card + (k : ℝ)^(p + 1/10))
-
-/-- The third bound applies to the explicit budget used by `Grid.Data.Fits`. -/
-structure Bounds (ξ x p : ℝ) (k scale n d : ℕ) (Y fixed : Finset ℕ) : Prop where
-  wide : 100 * scale ≤ d
-  positive : 0 < d / (100 * scale)
-  labels : (Y.card : ℝ) ≤ (k : ℝ)^(1 + a ξ - x + η ξ/2000)
-  stations : (fixed.card : ℝ) ≤ (k : ℝ)^(1 + a ξ - x + η ξ/2000)
-  blocks : ((2 * (n / (d / (100 * scale))) + 1 + 2 * fixed.card : ℕ) : ℝ) ≤
-    (k : ℝ)^(1 + a ξ - x + η ξ/2000)
-  sparse : ((2 * fixed.card : ℕ) : ℝ) ≤ (k : ℝ)^(1 + p + η ξ/4)
-
-def Rates (ξ : ℝ) (k scale J : ℕ) : Prop :=
-  ∀ {x p : ℝ} {n d : ℕ} {Y fixed : Finset ℕ},
-    Data ξ x p k scale J n d Y fixed → Bounds ξ x p k scale n d Y fixed
-
-variable {ξ x p : ℝ} {k scale n d : ℕ} {Y fixed : Finset ℕ}
-
-theorem Bounds.total (h : Bounds ξ x p k scale n d Y fixed) :
-    (((Iic n).image (Grid.refined n (d / (100 * scale)) fixed)).card : ℝ) ≤
-      (k : ℝ)^(1 + a ξ - x + η ξ/2000) := by
-  refine le_trans ?_ h.blocks
-  exact_mod_cast Grid.refined_total n (d / (100 * scale)) fixed
-
-end LargeTransversals.Upper.Search.Density
-
-end
-
-end
-
-section
-
 /-! # Packing bases into the basic grid, with integer rounding -/
 
 namespace LargeTransversals.Upper.Search.Density
 
 open Finset
 
-variable {scale n d g : ℕ} {Y : Finset ℕ}
+variable {scale d g : ℕ}
 
 /-- Floor division loses a factor smaller than two once the cell width
 is positive. The last inequality also handles tracks shorter than a cell. -/
@@ -956,48 +897,6 @@ theorem widths (s : 0 < scale) (wide : 100 * scale ≤ d) (eq : g = d / (100 * s
   have he : 200 * scale * g = 2 * (100 * scale * g) := by ring
   omega
 
-theorem coarse_count (s : 0 < scale) (wide : 100 * scale ≤ d)
-    (eq : g = d / (100 * scale)) (n : ℕ) :
-    (n / g) * d ≤ 200 * scale * n := by
-  have h := (widths s wide eq).2.2
-  calc
-    (n / g) * d ≤ (n/g) * (200 * scale * g) := Nat.mul_le_mul_left _ h.le
-    _ = 200 * scale * (g * (n/g)) := by ring
-    _ ≤ 200 * scale * n := Nat.mul_le_mul_left _ (Nat.mul_div_le n g)
-
-theorem spaced_injective (positive : 0 < g) (wide : 2 * g ≤ d)
-    (spaced : ∀ i ∈ Y, ∀ j ∈ Y, i ≠ j → d ≤ 2 * Nat.dist i j) :
-    Set.InjOn (Grid.basic n g) (Y : Set ℕ) := by
-  intro i hi j hj he
-  by_contra ne
-  have := spaced i hi j hj ne
-  have := Grid.basic_dist positive he
-  omega
-
-theorem spaced_count (positive : 0 < g) (wide : 2 * g ≤ d)
-    (inside : Y ⊆ Iic n)
-    (spaced : ∀ i ∈ Y, ∀ j ∈ Y, i ≠ j → d ≤ 2 * Nat.dist i j) :
-    Y.card ≤ 2 * (n/g) + 1 := by
-  rw [← card_image_of_injOn (spaced_injective (n := n) positive wide spaced)]
-  exact (card_le_card (image_subset_image inside)).trans (Grid.basic_total _ _)
-
-/-- The interval covered by a complete extended start has only a bounded
-number of basic receivers, independently of the chosen scale. -/
-theorem short_width (s : 0 < scale) (wide : 100 * scale ≤ d)
-    (eq : g = d / (100 * scale)) : d / scale / g ≤ 200 := by
-  obtain ⟨hg,_,h⟩ := widths s wide eq
-  have h₁ : d / scale < 200 * g :=
-    (Nat.div_lt_iff_lt_mul s).mpr (h.trans_eq (by ring))
-  exact ((Nat.div_lt_iff_lt_mul hg).mpr h₁).le
-
-theorem short_interval (s : 0 < scale) (wide : 100 * scale ≤ d)
-    (eq : g = d / (100 * scale)) (n : ℕ) {x : ℕ}
-    (span : ∀ y ∈ Y, x ≤ y ∧ y ≤ x + d / scale) :
-    (Y.image (Grid.basic n g)).card ≤ 403 := by
-  refine (Grid.basic_local n g span).trans ?_
-  have := short_width s wide eq
-  omega
-
 theorem covering_width (s : 0 < scale) (wide : 100 * scale ≤ d)
     (eq : g = d / (100 * scale)) (r : ℕ) :
     2 * (r*d/g) + 3 ≤ 400 * r * scale + 3 := by
@@ -1011,148 +910,6 @@ theorem covering_width (s : 0 < scale) (wide : 100 * scale ≤ d)
   exact (Nat.add_le_add_right (Nat.mul_le_mul_left 2 h₁) 3).trans_eq (by ring)
 
 end LargeTransversals.Upper.Search.Density
-
-end
-
-section
-
-noncomputable section
-
-/-!
-# Uniform bounds on station and receiver counts
-
-All arithmetic is uniform over the exponents of the current search.
-The degree of the global bound comes from spacing, so it also holds
-when the generation exponent reaches its allowed upper endpoint.
--/
-
-namespace LargeTransversals.Upper.Search.Density
-
-open Finset Real Filter
-
-variable {ξ x p : ℝ} {k scale J n d : ℕ} {Y fixed : Finset ℕ}
-
-private def constant (scale J : ℕ) : ℝ :=
-  (400 * (scale:ℝ) + 1) + 24 * (J+1 : ℝ) * (400*(scale:ℝ) + 3)
-
-private theorem constant_scale : 100 * (scale:ℝ) ≤ constant scale J := by
-  unfold constant
-  nlinarith [Nat.cast_nonneg (α := ℝ) scale, Nat.cast_nonneg (α := ℝ) J]
-
-private theorem constant_levels : 72 * (J+1 : ℝ) ≤ constant scale J := by
-  unfold constant
-  nlinarith [Nat.cast_nonneg (α := ℝ) scale, Nat.cast_nonneg (α := ℝ) J]
-
-private theorem absorb {u v : ℝ} (hk : 1 ≤ (k:ℝ))
-    (large : constant scale J ≤ (k:ℝ)^(η ξ/10000)) (h : η ξ/10000 + u ≤ v) :
-    constant scale J * (k:ℝ)^u ≤ (k:ℝ)^v := by
-  have hp := zero_lt_one.trans_le hk
-  refine (mul_le_mul_of_nonneg_right large (rpow_pos_of_pos hp u).le).trans ?_
-  rw [← rpow_add hp]
-  exact rpow_le_rpow_of_exponent_le hk h
-
-namespace Data
-
-variable (r : Data ξ x p k scale J n d Y fixed)
-include r
-
-private theorem basic_estimate (hk : 1 ≤ (k:ℝ)) (he : 0 < η ξ)
-    (s : 0 < scale) (wide : 100 * scale ≤ d) :
-    ((2 * (n / (d / (100 * scale))) + 1 : ℕ) : ℝ) ≤
-      (400*(scale:ℝ) + 1) * (k:ℝ)^(1 + a ξ - x + η ξ/5000) := by
-  let g := d / (100 * scale)
-  let u := 1 + a ξ - x + η ξ/5000
-  let v := 1 + x - η ξ/5000
-  have hp := zero_lt_one.trans_le hk
-  have hcoarse : ((n/g : ℕ) : ℝ) * d ≤ 200 * (scale : ℝ) * n := by
-    exact_mod_cast coarse_count s wide (show g = d / (100 * scale) from rfl) n
-  have hbound : ((n/g : ℕ) : ℝ) ≤ 200 * (scale:ℝ) * (k:ℝ)^u := by
-    apply le_of_mul_le_mul_right _ (rpow_pos_of_pos hp v)
-    calc
-      _ ≤ ((n/g : ℕ) : ℝ) * d := mul_le_mul_of_nonneg_left r.low (Nat.cast_nonneg _)
-      _ ≤ 200 * (scale:ℝ) * n := hcoarse
-      _ ≤ 200 * (scale:ℝ) * (k:ℝ)^(2 + a ξ) :=
-        mul_le_mul_of_nonneg_left r.order (by positivity)
-      _ = _ := by
-        rw [mul_assoc (200 * (scale:ℝ)), ← rpow_add hp,
-          show u + v = 2 + a ξ by unfold u v; ring]
-  have hu : 1 ≤ (k:ℝ)^u := one_le_rpow hk (by unfold u; linarith [r.xhi])
-  change ((2 * (n / g) + 1 : ℕ) : ℝ) ≤ (400*(scale:ℝ) + 1) * (k:ℝ)^u
-  rw [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-  linarith only [hbound,hu]
-
-private theorem sparse_estimate (hk : 1 ≤ (k:ℝ)) (he : 0 < η ξ)
-    (large : constant scale J ≤ (k:ℝ)^(η ξ/10000)) :
-    ((2 * fixed.card : ℕ) : ℝ) ≤ (k:ℝ)^(1+p+η ξ/4) := by
-  let u := 1 + p + η ξ/8
-  have hu : 1 ≤ (k:ℝ)^u := one_le_rpow hk (by unfold u; linarith [r.plo])
-  have hp : (k:ℝ)^(p+1/10) ≤ (k:ℝ)^u :=
-    rpow_le_rpow_of_exponent_le hk (by unfold u; linarith)
-  have h₁ : (fixed.card:ℝ) ≤ 12*(J+1:ℝ)*(3*(k:ℝ)^u) := by
-    refine r.stations.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-    have hy : (Y.card:ℝ) ≤ (k:ℝ)^u := r.size
-    linarith only [hu,hp,hy]
-  rw [Nat.cast_mul,Nat.cast_ofNat]
-  calc
-    _ ≤ 72*(J+1:ℝ)*(k:ℝ)^u := by linarith only [h₁]
-    _ ≤ constant scale J * (k:ℝ)^u :=
-      mul_le_mul_of_nonneg_right constant_levels (by positivity)
-    _ ≤ _ := absorb hk large (by unfold u; linarith)
-
-private theorem estimate (hk : 1 ≤ (k:ℝ)) (he : 0 < η ξ)
-    (tiny : η ξ ≤ 1) (s : 0 < scale)
-    (large : constant scale J ≤ (k:ℝ)^(η ξ/10000)) :
-    Bounds ξ x p k scale n d Y fixed := by
-  have wide : 100 * scale ≤ d := by
-    have h₀ := rpow_le_rpow_of_exponent_le hk
-      (show η ξ/10000 ≤ 1+x-η ξ/5000 by linarith [r.xlo])
-    have h₁ : 100 * (scale:ℝ) ≤ d :=
-      constant_scale.trans (large.trans (h₀.trans r.low))
-    exact_mod_cast h₁
-  let g := d / (100 * scale)
-  let c := 2 * (n/g) + 1
-  let u := 1 + a ξ - x + η ξ/5000
-  let v := 1 + a ξ - x + η ξ/2000
-  obtain ⟨hg,h₂,_⟩ := widths s wide (show g = d / (100 * scale) from rfl)
-  have hy : Y.card ≤ c := spaced_count hg h₂ r.inside r.spaced
-  have hc : (c:ℝ) ≤ (400*(scale:ℝ)+1)*(k:ℝ)^u := r.basic_estimate hk he s wide
-  have hy' : (Y.card:ℝ) ≤ (400*(scale:ℝ)+1)*(k:ℝ)^u := (Nat.cast_le.mpr hy).trans hc
-  have hu : 1 ≤ (k:ℝ)^u := one_le_rpow hk (by unfold u; linarith [r.xhi])
-  have hp : (k:ℝ)^(p+1/10) ≤ (k:ℝ)^u :=
-    rpow_le_rpow_of_exponent_le hk (by unfold u; linarith [r.phi])
-  have hf : (fixed.card:ℝ) ≤ 12*(J+1:ℝ)*((400*(scale:ℝ)+3)*(k:ℝ)^u) := by
-    refine r.stations.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-    linarith only [hu,hp,hy']
-  have ht : ((c + 2 * fixed.card : ℕ) : ℝ) ≤ (k:ℝ)^v := by
-    rw [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
-    refine le_trans ?_ (absorb (u := u) hk large (by unfold u v; linarith))
-    unfold constant
-    linarith only [hc,hf]
-  have hy'' : Y.card ≤ c + 2 * fixed.card := hy.trans (Nat.le_add_right _ _)
-  have hf' : fixed.card ≤ c + 2 * fixed.card := by omega
-  exact ⟨wide,hg,(Nat.cast_le.mpr hy'').trans ht,(Nat.cast_le.mpr hf').trans ht,
-    ht,r.sparse_estimate hk he large⟩
-
-end Data
-
-/-- One threshold works for all track lengths, cycle lengths, labels,
-phase exponents and the stationary sets in all subsequent searches. -/
-theorem eventually_rates (hξ : 0 < ξ) (hsmall : ξ ≤ 1/1000)
-    (scale J : ℕ) (s : 0 < scale) :
-    ∀ᶠ k : ℕ in atTop, Rates ξ k scale J := by
-  have he : 0 < η ξ := by unfold η; positivity
-  have tiny : η ξ ≤ 1 := by unfold η; linarith
-  have large : ∀ᶠ k : ℕ in atTop, constant scale J ≤ (k:ℝ)^(η ξ/10000) :=
-    tendsto_natCast_atTop_atTop.eventually
-      ((tendsto_rpow_atTop (show 0 < η ξ/10000 by positivity)).eventually
-        (eventually_ge_atTop _))
-  filter_upwards [eventually_ge_atTop (1 : ℕ),large] with k hk hc
-  intro x p n d Y fixed r
-  exact r.estimate (by exact_mod_cast hk) he tiny s hc
-
-end LargeTransversals.Upper.Search.Density
-
-end
 
 end
 

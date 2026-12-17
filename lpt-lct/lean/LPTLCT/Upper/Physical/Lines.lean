@@ -31,9 +31,6 @@ def zone (G : SimpleGraph V) (U : Finset V) : SimpleGraph V where
 variable [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {F : Set (Finset V)} {D A B : Finset V} {m s L b T : ℕ}
 
-/-- The exclusions defining the residual cost h₀ in a donor row. -/
-def avoid (row : Search.Row G F D s L) : Finset V := D ∪ row.cut ∪ row.J
-
 /-- The standard integral price certificate transported to the ambient
 graph. Tightness is along the line in the direction from A to B. -/
 structure LocalPrices (U : Finset V) (lines : Linkage G A B b) where
@@ -61,15 +58,6 @@ structure LineFamily (R : Search.Field G F D m s L) (b T : ℕ) where
 
 namespace LocalPrices
 variable {U : Finset V} {lines : Linkage G A B b} (P : LocalPrices U lines)
-
-def weight (v : V) := 1 + P.price v
-
-theorem sum_price : ∑ v, P.price v ≤ b * P.value := by
-  rw [← P.duality]; exact Nat.le_add_left _ _
-
-theorem weight_bound (S : Finset V) : ∑ v ∈ S, P.weight v ≤ S.card + b * P.value := by
-  simp only [weight,sum_add_distrib,sum_const,smul_eq_mul,mul_one]
-  exact Nat.add_le_add_left ((sum_le_sum_of_subset (subset_univ _)).trans P.sum_price) _
 
 theorem line_bound (j : Fin b) : (lines.link j).verts.card ≤ P.value := by
   have hc := P.link_cost j
@@ -99,13 +87,6 @@ lemma terminal_not_start (i : Fin m) (j : Fin b) : A.terminal i j ∉ (R.row i).
 
 lemma terminal_card (i : Fin m) : (A.terminals i).card = b := by
   rw [terminals,card_image_of_injective _ (A.terminal_inj i),card_univ,Fintype.card_fin]
-
-theorem off_terminal (i : Fin m) {v : V} (hv : v ∈ (R.row i).exits)
-    (new : v ∉ A.terminals i) : (A.cost i).price v = 0 := by
-  apply (A.cost i).off v
-  intro inside
-  obtain ⟨j,hj⟩ := Linkage.mem_verts.mp inside
-  exact new (mem_image.mpr ⟨j,mem_univ _,((A.path i j).right v hv (Link.mem_verts.mp hj)).symm⟩)
 
 end LineFamily
 
@@ -243,18 +224,6 @@ structure Pruned (q loss : ℕ) : Prop where
   columns : ∀ y ∈ C.gates, C.degree ≤ 4*(C.parents y).card ∧
     (C.parents y).card < 2*C.degree
   dense : ∀ i ∈ C.rows, b ≤ 4*loss*(C.terms i).card
-
-/-- Return the very same physical paths to the search. -/
-def bucket (Δ : ℕ) (lower : ∀ y ∈ C.gates, Δ ≤ (C.parents y).card) :
-    Search.Bucket R Δ T where
-  gates := C.gates
-  sub := C.sub
-  parents := C.parents
-  degree := lower
-  path y _ i hi := C.path i y (Table.mem_parents.mp hi)
-  endpoint y _ i hi := C.endpoint i y (Table.mem_parents.mp hi)
-  via y _ i hi := C.via i y (Table.mem_parents.mp hi)
-  short y _ i hi := C.short i y (Table.mem_parents.mp hi)
 
 end Class
 
@@ -449,10 +418,6 @@ theorem tenth_lines (R : Search.Field G F D m s L) (hs : 10 ≤ s)
 namespace LineFamily
 
 variable (A : LineFamily R b T)
-
-theorem region_weight (i : Fin m) :
-    ∑ x ∈ (R.row i).C, (A.cost i).weight x ≤ (R.row i).C.card + b*T :=
-  ((A.cost i).weight_bound _).trans (Nat.add_le_add_left (Nat.mul_le_mul_left b (A.value_le i)) _)
 
 lemma in_cell (i : Fin m) (j : Fin b) {x : V} (hx : x ∈ (A.path i j).verts)
     (off : x ≠ A.terminal i j) : x ∈ (R.row i).C :=

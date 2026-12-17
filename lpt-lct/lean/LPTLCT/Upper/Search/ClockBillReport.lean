@@ -4,8 +4,6 @@ public import LPTLCT.Upper.Search.RestoreGap
 
 @[expose] public section
 
-section
-
 /-!
 # Restricting a recorded history to times strictly below a cutoff
 
@@ -142,76 +140,3 @@ theorem onRail_truncate {port x : ℕ} (h : (F.truncate d).OnRail port x) :
   · exact Or.inr ⟨i,hi.mono (F.truncate_sub d i)⟩
 
 end LargeTransversals.Upper.Search.Restore.File
-
-end
-
-section
-
-noncomputable section
-
-/-!
-# Numerical packet for one physical search
--/
-
-namespace LargeTransversals.Upper.Search.ClockBill
-
-/-- Scale and availability of a generation before selecting its level.
-The last three counts are the available gates, old pinned positions,
-and the number of reserved vertices, respectively. -/
-structure Supply (ξ x p : ℝ) (k n d Y O W : ℕ) : Prop where
-  xlo : 0 ≤ x
-  plo : 0 ≤ p
-  hi : p ≤ a ξ - x
-  order : (n:ℝ) ≤ (k:ℝ)^(2+a ξ)
-  low : (k:ℝ)^(1+x-η ξ/5000) ≤ d
-  mass : (k:ℝ)^(1+p-η ξ/3) ≤ Y
-  upper : (Y:ℝ) ≤ (k:ℝ)^(1+p+η ξ/8)
-  old : (O:ℝ) ≤ (k:ℝ)^(p+1/10)
-  reserve : (W:ℝ) ≤ (k:ℝ)^(1+a ξ+p+12*η ξ)
-
-/-- The same output record is used at the initial and subsequent levels.
-The local sparsity bound and first-arrival coefficient are used for
-passing from the physical bucket to the next available gates. -/
-structure Report (ξ x p : ℝ) (k c s : ℕ) (r : Count.Rates) : Prop where
-  data : Data ξ x p k c s r
-  bounds : Bounds ξ x p k s r
-  spacing : (r.m:ℝ) ≤ (k:ℝ)^(1+a ξ-x+η ξ/2000)
-  sparse : ((2*r.singles : ℕ):ℝ) ≤ (k:ℝ)^(1+p+η ξ/4)
-  coef : (r.factor:ℝ) ≤ (k:ℝ)^(η ξ/1000)
-
-variable {ξ x p : ℝ} {k c s : ℕ} {r : Count.Rates}
-
-theorem report (g : Scale ξ k c) (data : Data ξ x p k c s r)
-    (spacing : (r.m:ℝ) ≤ (k:ℝ)^(1+a ξ-x+η ξ/2000))
-    (sparse : ((2*r.singles : ℕ):ℝ) ≤ (k:ℝ)^(1+p+η ξ/4)) :
-    Report ξ x p k c s r :=
-  ⟨data,data.bounds g.large,spacing,sparse,g.factor data.factor⟩
-
-namespace Report
-
-variable (h : Report ξ x p k c s r)
-include h
-
-theorem fits : r.Fits (r.m/3) (s/10) (volume ξ p k) := h.bounds.fits
-
-theorem terminals :
-    ((r.singles + r.first r.blocks : ℕ):ℝ) ≤ (k:ℝ)^(1+a ξ-x+η ξ/1000) :=
-  h.bounds.pool h.spacing
-
-theorem time (g : Scale ξ k c) : r.T ≤ k / logK k ^ 12 := by
-  rw [h.data.time]
-  exact g.time p h.data.plo
-
-theorem limit_le (g : Scale ξ k c) : r.Z ≤ r.T := by
-  rw [h.data.time,h.data.limit]
-  exact g.limit_le h.data.xlo
-
-theorem singles : (r.singles:ℝ) ≤ (k:ℝ)^(1+p+η ξ/4) :=
-  (Nat.cast_le.mpr (show r.singles ≤ 2*r.singles by omega)).trans h.sparse
-
-end Report
-end LargeTransversals.Upper.Search.ClockBill
-
-end
-
-end

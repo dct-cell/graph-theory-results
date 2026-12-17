@@ -13,8 +13,9 @@ The statements and proofs use Lean 4.35.0 and the mathlib revision pinned in
   every sufficiently large order it produces a bipartite graph of exactly that
   connectivity. Every set within budget misses a longest path and a longest
   cycle in that same graph.
-- [`bounds`](LPTLCT.lean) proves the logarithmic lower bound and the
-  $n^{7/18+\varepsilon}$ upper bound for every positive $\varepsilon$.
+- [`bounds`](LPTLCT.lean) gives a constant $c>0$ such that, for each
+  $\varepsilon>0$ and all sufficiently large $n$, both extremal functions
+  lie between $c\log n$ and $n^{1/3+\varepsilon}$.
   [`Extremal.order_spec`](LPTLCT/Extremal.lean) identifies the path parameter
   with the least positive integer for which a set of exactly that size
   always works.
@@ -51,7 +52,7 @@ python3 verify.py --cache
 ```
 
 This fetches the cache for the imported mathlib modules, builds the project,
-exports the transitive proof dependencies of 36 named theorems, checks the
+exports the transitive proof dependencies of 42 named theorems, checks the
 axiom list and calls `leanchecker --from-export`. Without `--cache` it skips
 the cache download. Add `--serial` to build one local module at a time on
 a machine with limited memory. The temporary export is removed on exit.
@@ -64,7 +65,7 @@ search and closing arguments are included.
 
 | Statement | File and declaration |
 | --- | --- |
-| Theorem 1.1, arbitrary intersecting families | [Upper.Main](LPTLCT/Upper/Main.lean) · `Upper.intersecting_upper` |
+| Theorem 1.1, pairwise intersecting families with the stated optimality | [Upper.Main](LPTLCT/Upper/Main.lean) · `Upper.intersecting_upper` |
 | Connected and two-connected graphs | [LPTLCT](LPTLCT.lean) · `walk_upper`, `joint_upper_strict` |
 | Theorem 1.2, explicit order thresholds | [Lower.Parameters](LPTLCT/Lower/Parameters.lean) · `prescribed_lower`, `lower_bounds_full` |
 | Corollary 1.3 and the logarithmic bounds | [LPTLCT](LPTLCT.lean) · `fixed_connectivity` and [Lower.Parameters](LPTLCT/Lower/Parameters.lean) · `Lower.simultaneous` |
@@ -72,9 +73,12 @@ search and closing arguments are included.
 | Auxiliary graph of pairs | [Lower.AuxiliaryGraphs](LPTLCT/Lower/AuxiliaryGraphs.lean) · `Aux.exists_good` |
 | Dense and high-girth constructions | [Lower.Main](LPTLCT/Lower/Main.lean) · `Lower.dense_bound`, `Lower.girth_bound` |
 | Three contacts on a path | [Upper.Rail.ThreeContacts](LPTLCT/Upper/Rail/ThreeContacts.lean) · `Upper.Rail.three` |
-| Lemma 14.2, the exit lemma | [Upper.Conclusion](LPTLCT/Upper/Conclusion.lean) · `Upper.physical_endgame` |
-| Iteration of the exit lemma | [Upper.Search.Main](LPTLCT/Upper/Search/Main.lean) · `Upper.Search.noArms` |
-| Appendix A, matched paths | [Upper.Rail.Matching](LPTLCT/Upper/Rail/Matching.lean) · `Upper.Rail.bcps` |
+| Two roles in the exchange argument | [Upper.Wiring.Conclusion](LPTLCT/Upper/Wiring/Conclusion.lean) · `Upper.Search.Wiring.parity`, `terminals` |
+| Separation from prescribed intervals | [Upper.Closing.Separation](LPTLCT/Upper/Closing/Separation.lean) · `Upper.Search.CubeSeparate.separate` |
+| Counting exits | [Upper.Closing.Advance](LPTLCT/Upper/Closing/Advance.lean) · `Upper.Cube.endgame` |
+| Iteration of the exit lemma | [Upper.Sectors.Iteration](LPTLCT/Upper/Sectors/Iteration.lean) · `Upper.Cube.noArms` |
+| From the iteration to a power bound | [Upper.Initial](LPTLCT/Upper/Initial.lean) · `Upper.Cube.exponent_of_iteration` |
+| Appendix B, matched paths | [Upper.Rail.Matching](LPTLCT/Upper/Rail/Matching.lean) · `Upper.Rail.bcps` |
 
 The lower bound uses [finite supports of genuine walks](LPTLCT/Lower/Foundation.lean).
 The ordinary parameters `lpt`, `lct` and `joint` are defined in

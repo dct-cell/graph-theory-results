@@ -103,82 +103,12 @@ section
 
 noncomputable section
 
-/-!
-# The numerical interface between the row search and the endgame
+/-! # Uniform logarithmic scale and exponent margin -/
 
-All real powers below have base k, the transversal number.  The exponent p
-belongs to the current search.  The next search uses the exponent β
-supplied by the set of dispersed exits.
--/
 namespace LargeTransversals.Upper.Search
-open SimpleGraph Finset Filter
-universe u
 
-def a (ξ : ℝ) : ℝ := 4/7 - ξ
-def κ (ξ : ℝ) : ℝ := a ξ / 4 - ξ
-def α₀ (ξ : ℝ) : ℝ := ξ / 100
 def η (ξ : ℝ) : ℝ := ξ / 10^8
 def logK (k : ℕ) : ℕ := Nat.log 2 k + 1
-def Q (ξ : ℝ) (k : ℕ) : ℕ := ⌊(k : ℝ) ^ (1 - 2 * η ξ)⌋₊
-def jump (ξ p : ℝ) : ℝ := if p = 0 then κ ξ + 4 * α₀ ξ else 2 * α₀ ξ
-
-variable {V : Type u} [DecidableEq V] [Fintype V]
-  {G : SimpleGraph V} {F : Set (Finset V)} {D X : Finset V}
-  {ξ x p β : ℝ} {k m s : ℕ}
-
-structure Global (G : SimpleGraph V) (F : Set (Finset V)) (D X : Finset V)
-    (ξ x : ℝ) (k : ℕ) : Prop where
-  pos : 0 < ξ
-  small : ξ ≤ 1 / 1000
-  xlo : 0 ≤ x
-  xhi : x ≤ a ξ
-  big : 2 ≤ k
-  order : (Fintype.card V : ℝ) ≤ (k:ℝ)^(2 + a ξ)
-  intersect : Intersecting F
-  best : ∀ A ∈ F, Deficit G A 0
-  tau : τ F = k
-  minimum : Pairs.Minimum 1 k F X
-  cycle : ∃ (y : V) (c : G.Walk y y), c.IsCycle ∧ c.support.toFinset = D
-  marked : Marked G D X (k/5000)
-  cheap : 5 * h F ∅ D ≤ k
-  low : (k:ℝ)^(1 + x - η ξ / 5000) ≤ D.card
-  high : (D.card:ℝ) ≤ (k:ℝ)^(1 + x + η ξ / 5000)
-
-structure Level (ξ x p : ℝ) (k m s : ℕ)
-    (R : Field G F D m s (logK k)) : Prop where
-  phase : p = 0 ∨ κ ξ + 3*α₀ ξ ≤ p
-  hi : p ≤ a ξ - x
-  rowsSmall : p < a ξ / 2 → m = Q ξ k
-  rowsLarge : a ξ / 2 ≤ p →
-    (k:ℝ)^(1 + p - 2*η ξ) ≤ m ∧ (m:ℝ) ≤ (k:ℝ)^(1 + p + η ξ)
-  supply : (k:ℝ)^(1 - η ξ / 1000) ≤ s
-  small : logK k * s ≤ k
-  volume : ∀ i, ((R.row i).C.card:ℝ) ≤ (k:ℝ)^(1 + a ξ - p + 4*η ξ)
-  terminals : (R.pool.card : ℝ) ≤ (k:ℝ)^(1 + a ξ - x + η ξ / 1000)
-
-def Delta (ξ β : ℝ) (k : ℕ) : ℕ :=
-  ⌊(k:ℝ)^(1 - 2*η ξ - β - η ξ/8)⌋₊
-
-def maxLine (ξ p : ℝ) (k : ℕ) : ℕ :=
-  ⌈(k:ℝ)^(a ξ - p + 10*η ξ)⌉₊
-
-/-- High phases are impossible. In lower phases, enough distinct gates
-remain with enough possible parents in a common class. -/
-def Advance (ξ x p : ℝ) (k : ℕ) (R : Field G F D m s (logK k)) : Prop :=
-  p < a ξ / 2 ∧ ∃ β : ℝ,
-    p + jump ξ p - 6*η ξ ≤ β ∧ β ≤ a ξ - x ∧
-    ∃ B : Bucket R (Delta ξ β k) (maxLine ξ p k),
-      (k:ℝ)^(1 + β - η ξ/16) ≤ B.gates.card ∧
-      (B.gates.card:ℝ) ≤ (k:ℝ)^(1 + β + η ξ/16)
-
-/-- This is the only input from the local pricing and closing argument
-of Sections 15 and 16. -/
-def Endgame : Prop :=
-  ∀ ξ : ℝ, 0 < ξ → ξ ≤ 1/1000 → ∀ᶠ k : ℕ in atTop,
-    ∀ {V : Type u} [DecidableEq V] [Fintype V]
-      (G : SimpleGraph V) (F : Set (Finset V)) (D X : Finset V) (x : ℝ),
-    Global G F D X ξ x k → ∀ (p : ℝ) (m s : ℕ) (R : Field G F D m s (logK k)),
-      Level ξ x p k m s R → Advance ξ x p k R
 
 end LargeTransversals.Upper.Search
 
@@ -190,16 +120,9 @@ section
 
 noncomputable section
 
-/-!
-# Inputs of the iterated search
+/-! # Parameters of the initial marked cycle -/
 
-The first connection and stability arguments produce Arms. The endgame
-receives a family of physical rows and either rules it out or returns
-a bucket of dispersed terminals. These are the interfaces used here.
--/
 namespace LargeTransversals.Upper.Search
-open SimpleGraph Finset Filter
-universe u
 
 structure Standard (k scale : ℕ) (b : ArmParams) : Prop where
   r : b.r = k / 5000
@@ -209,15 +132,6 @@ structure Standard (k scale : ℕ) (b : ArmParams) : Prop where
   w : b.w = k / logK k ^ 3
   bad : b.bad = k / logK k ^ 30
   depth : b.scale = scale
-
-def NoArms : Prop :=
-  ∀ ξ : ℝ, 0 < ξ → ξ ≤ 1/1000 → ∃ scale : ℕ, 8 ≤ scale ∧
-    ∀ᶠ k : ℕ in atTop, ∀ {V : Type u} [DecidableEq V] [Fintype V]
-    (G : SimpleGraph V) (F : Set (Finset V)) (X : Finset V) (b : ArmParams),
-    τ F = k → (Fintype.card V:ℝ) ≤ (k:ℝ)^(2+a ξ) →
-    Intersecting F → (∀ A ∈ F, Deficit G A 0) → Pairs.Minimum 1 k F X →
-    b.Fits k (Fintype.card V) 0 → Standard k scale b →
-    ∀ z : Arms G F X 0 b, k*z.d.length ≤ 10^7*Fintype.card V → False
 
 end LargeTransversals.Upper.Search
 

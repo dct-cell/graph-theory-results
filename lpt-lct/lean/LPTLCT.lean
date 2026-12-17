@@ -41,7 +41,7 @@ witnessed by graphs of connectivity exactly four. -/
 theorem bounds :
     ∃ c : ℝ, 0 < c ∧ ∀ ε : ℝ, 0 < ε → ∀ᶠ n : ℕ in atTop,
       c*Real.log n ≤ min (Extremal.P n : ℝ) (Extremal.C n : ℝ) ∧
-      max (Extremal.P n : ℝ) (Extremal.C n : ℝ) ≤ (n:ℝ)^(7/18 + ε) := by
+      max (Extremal.P n : ℝ) (Extremal.C n : ℝ) ≤ (n:ℝ)^(1/3 + ε) := by
   obtain ⟨c,hc,low⟩ := Extremal.lower
   refine ⟨c,hc,?_⟩
   intro ε pos
@@ -51,7 +51,7 @@ theorem bounds :
 theorem common_upper (ε : ℝ) (pos : 0 < ε) :
     ∃ N : ℕ, ∀ {V : Type} [DecidableEq V] [Fintype V],
       N ≤ Fintype.card V → ∀ G : SimpleGraph V, G.Connected →
-      ∃ S : Finset V, (S.card:ℝ) ≤ (Fintype.card V:ℝ)^(7/18+ε) ∧
+      ∃ S : Finset V, (S.card:ℝ) ≤ (Fintype.card V:ℝ)^(1/3+ε) ∧
         (∀ p, Route.Best (Route.Path G) p → ∃ v ∈ S, v ∈ p.verts) ∧
         (TwoConnected G → ∀ q, Route.Best (Route.Cycle G) q → ∃ v ∈ S, v ∈ q.verts) :=
   Upper.common_upper ε pos
@@ -79,7 +79,7 @@ theorem fixed_connectivity (r : ℕ) (hr : 1 ≤ r) (ε : ℝ) (he : 0 < ε) :
 theorem joint_upper_strict (ε : ℝ) (he : 0 < ε) :
     ∃ N : ℕ, ∀ {V : Type} [DecidableEq V] [Fintype V],
       N ≤ Fintype.card V → ∀ G : SimpleGraph V, TwoConnected G →
-        (joint G : ℝ) < (Fintype.card V : ℝ)^(7/18+ε) ∧
+        (joint G : ℝ) < (Fintype.card V : ℝ)^(1/3+ε) ∧
         ∃ S, Pairs.Minimum 1 (joint G) (LongPaths G ∪ LongCycles G) S := by
   obtain ⟨N,h⟩ := Upper.intersecting_upper ε he
   refine ⟨N, ?_⟩
@@ -187,7 +187,7 @@ theorem no_uniform_bound :
 theorem walk_upper (ε : ℝ) (pos : 0 < ε) :
     ∃ N : ℕ, ∀ {V : Type} [DecidableEq V] [Fintype V],
       N ≤ Fintype.card V → ∀ G : SimpleGraph V, G.Connected →
-      ∃ S : Finset V, (S.card:ℝ) ≤ (Fintype.card V:ℝ)^(7/18+ε) ∧
+      ∃ S : Finset V, (S.card:ℝ) ≤ (Fintype.card V:ℝ)^(1/3+ε) ∧
         (∀ (x y : V) (p : G.Walk x y), LongestPath p → ∃ v ∈ S, v ∈ p.support) ∧
         (TwoConnected G → ∀ (x : V) (p : G.Walk x x),
           LongestCycle p → ∃ v ∈ S, v ∈ p.support) := by

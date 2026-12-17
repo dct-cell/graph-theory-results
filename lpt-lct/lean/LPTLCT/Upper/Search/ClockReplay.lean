@@ -2,69 +2,9 @@ module
 
 public import LPTLCT.Upper.Search.CountForm
 public import LPTLCT.Upper.Search.LevelPickStep
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.List.Nodup
 
 @[expose] public section
-
-section
-
-noncomputable section
-
-/-!
-# Parameters for the time slice and terminal costs
-
-The geometric estimates apply before taking a time slice. The horizon,
-retirement test, final loss and final volume retain their integer rounding.
-The large-order threshold will depend only on `ξ` and the fixed logarithmic
-exponent `c`, so the result is uniform in the current scale and phase.
--/
-
-namespace LargeTransversals.Upper.Search.ClockBill
-
-open Filter
-
-structure Data (ξ x p : ℝ) (k c s : ℕ) (r : Count.Rates) : Prop where
-  xlo : 0 ≤ x
-  plo : 0 ≤ p
-  hi : p ≤ a ξ - x
-  order : (r.n : ℝ) ≤ (k : ℝ)^(2 + a ξ)
-  time : r.T = ⌈(k : ℝ)^(a ξ - p + 4*η ξ)⌉₊
-  limit : r.Z = ⌈(k : ℝ)^(a ξ - x - p + 4*η ξ)⌉₊
-  mlo : (k : ℝ)^(1 + p - η ξ) ≤ r.m
-  mhi : (r.m : ℝ) ≤ (k : ℝ)^(1 + p + η ξ/8)
-  supply : (k : ℝ)^(1 - η ξ/1000) ≤ s
-  blocks : (r.blocks : ℝ) ≤ (k : ℝ)^(1 + a ξ - x + η ξ/2000)
-  singles : (r.singles : ℝ) ≤ (k : ℝ)^(1 + a ξ - x + η ξ/2000)
-  factor : r.factor ≤ logK k ^ c
-  obstacles : (r.obstacles : ℝ) ≤ r.m * (k : ℝ)^(1 - α₀ ξ/2)
-  wall : (r.wall : ℝ) ≤ (k : ℝ)^(1 + a ξ + p + 15*η ξ) + r.m * (k : ℝ)^(1 - α₀ ξ/2)
-  banCost : r.banCost ≤ r.m * s / 1000
-  prefixBlocks : r.prefixBlocks ≤ r.m * logK k ^ c
-  prefixCost : r.prefixCost * logK k ^ (3*c+3) ≤ s
-
-/-- The interface used at each search level. -/
-def Good (ξ : ℝ) (k c : ℕ) : Prop :=
-  ∀ {x p : ℝ} {s : ℕ} {r : Count.Rates}, Data ξ x p k c s r →
-    r.Fits (r.m/3) (s/10) ⌊(k:ℝ)^(1 + a ξ - p + 4*η ξ)⌋₊
-
-def chosen (ξ p : ℝ) (k m : ℕ) : ℕ := if p < a ξ / 2 then Q ξ k else m / 3
-
-/-- The row count handed to the physical stage is chosen after all the
-numerical charging tests. Its values match both alternatives of `Level`. -/
-structure Bounds (ξ x p : ℝ) (k s : ℕ) (r : Count.Rates) : Prop where
-  fits : r.Fits (r.m/3) (s/10) ⌊(k:ℝ)^(1 + a ξ - p + 4*η ξ)⌋₊
-  mlo : (k:ℝ)^(1 + p - 2*η ξ) ≤ ((r.m/3 : ℕ) : ℝ)
-  mhi : (r.m:ℝ) ≤ (k:ℝ)^(1 + p + η ξ)
-  q : Q ξ k ≤ r.m/3
-  pool : (r.m : ℝ) ≤ (k : ℝ)^(1 + a ξ - x + η ξ/2000) →
-    ((r.singles + r.first r.blocks : ℕ) : ℝ) ≤ (k : ℝ)^(1 + a ξ - x + η ξ/1000)
-
-end LargeTransversals.Upper.Search.ClockBill
-
-end
-
-end
 
 section
 
@@ -290,315 +230,22 @@ end
 
 section
 
-/-!
-# Uniform power estimates for rows and blocks
-
-The slot and wall terms are first compared with the same per-row
-reference quantity. This keeps the logarithmic square away from the
-horizon term and avoids any uniformity assumption on the exponent `p`.
--/
-
-namespace LargeTransversals.Upper.Search.ClockBill.Data
-
-open Real
-
-variable {ξ x p : ℝ} {k c s : ℕ} {r : Count.Rates}
-  (h : Data ξ x p k c s r) (g : Large ξ k c)
-
-include h
-
-theorem time_lower : (k:ℝ)^(a ξ - p + 4*η ξ) ≤ r.T := by
-  rw [h.time]
-  exact Nat.le_ceil _
-
-theorem limit_lower : (k:ℝ)^(a ξ - x - p + 4*η ξ) ≤ r.Z := by
-  rw [h.limit]
-  exact Nat.le_ceil _
-
-include g
-
-theorem positive : 0 < r.T := by
-  have hp : (0:ℝ) < r.T := (rpow_pos_of_pos g.kpos _).trans_le h.time_lower
-  exact_mod_cast hp
-
-theorem rows : 6 ≤ r.m := by
-  have room : (6:ℝ) ≤ (k:ℝ)^margin ξ := (by norm_num : (6:ℝ) ≤ 1000000).trans g.fixed
-  have exp : margin ξ ≤ 1+p-η ξ := by
-    unfold margin η
-    linarith only [g.small,h.plo]
-  have n : (6:ℝ) ≤ r.m := room.trans ((g.mono exp).trans h.mlo)
-  exact_mod_cast n
-
-theorem lower_third : (k:ℝ)^(1 + p - 2*η ξ) ≤ ((r.m/3 : ℕ) : ℝ) := by
-  have size : r.m ≤ 6 * (r.m/3) := by have := h.rows g; omega
-  have mul : (r.m:ℝ) ≤ 6 * ((r.m/3 : ℕ) : ℝ) := by exact_mod_cast size
-  apply le_of_mul_le_mul_left _ (by norm_num : (0:ℝ) < 6)
-  exact (g.jump (by norm_num) (by unfold margin; linarith only [g.eta_pos])).trans
-    (h.mlo.trans mul)
-
-theorem upper_m : (r.m:ℝ) ≤ (k:ℝ)^(1 + p + η ξ) :=
-  h.mhi.trans (g.mono (by linarith only [g.eta_pos]))
-
-theorem quota : Q ξ k ≤ r.m/3 := by
-  have e : (Q ξ k:ℝ) ≤ ((r.m/3 : ℕ) : ℝ) :=
-    (Nat.floor_le (rpow_pos_of_pos g.kpos _).le).trans
-      ((g.mono (by linarith only [h.plo])).trans (h.lower_third g))
-  exact_mod_cast e
-
-theorem n_cube : r.n ≤ k^3 := by
-  have e : (r.n:ℝ) ≤ (k:ℝ)^(3:ℝ) :=
-    h.order.trans (g.mono (by unfold a; linarith only [g.pos]))
-  norm_num at e
-  exact_mod_cast e
-
-theorem logs : (r.log:ℝ) ≤ (k:ℝ)^margin ξ := g.logs _ (h.n_cube g)
-
-theorem fac : (r.factor:ℝ) ≤ (k:ℝ)^margin ξ :=
-  (show (r.factor:ℝ) ≤ (logK k:ℝ)^c by exact_mod_cast h.factor).trans g.factor
-
-/-- The retirement estimate is proved with the actual `x` retained. -/
-theorem occupied : (r.occupied:ℝ) ≤ (k:ℝ)^(1 + a ξ - x + η ξ/4) := by
-  let e := 1 + a ξ - x + η ξ/8
-  have m : (r.m:ℝ) ≤ (k:ℝ)^e :=
-    h.mhi.trans (g.mono (by unfold e; linarith only [h.hi]))
-  have b : (r.blocks:ℝ) ≤ (k:ℝ)^e :=
-    h.blocks.trans (g.mono (by unfold e; linarith only [g.eta_pos]))
-  have sum : (r.m:ℝ)+r.blocks ≤ 2*(k:ℝ)^e := by linarith only [m,b]
-  unfold Count.Rates.occupied Count.Rates.first
-  push_cast
-  calc
-    _ ≤ 2 * (k:ℝ)^e * (k:ℝ)^margin ξ := mul_le_mul sum (h.fac g)
-      (Nat.cast_nonneg _) (by positivity)
-    _ = 2 * (k:ℝ)^(e + margin ξ) := by rw [mul_assoc,← rpow_add g.kpos]
-    _ ≤ _ := g.jump (by norm_num) (by unfold e margin; linarith only [g.eta_pos])
-
-theorem retire : 6 * r.occupied ≤ (r.Z + 1) * r.m := by
-  have room := g.prod_lower h.limit_lower h.mlo
-  have bound : (6:ℝ) * r.occupied ≤ (r.Z:ℝ) * r.m := by
-    refine (mul_le_mul_of_nonneg_left (h.occupied g) (by norm_num : (0:ℝ) ≤ 6)).trans ?_
-    exact (g.jump (by norm_num) (by unfold margin; linarith only [g.eta_pos])).trans room
-  exact (show 6 * r.occupied ≤ r.Z * r.m by exact_mod_cast bound).trans
-    (Nat.mul_le_mul_right _ (Nat.le_succ _))
-
-theorem bulky :
-    6 * r.n ≤ (⌊(k:ℝ)^(1 + a ξ - p + 4*η ξ)⌋₊ + 1) * r.m := by
-  let e := 1 + a ξ - p + 4*η ξ
-  have v : (k:ℝ)^e ≤ (⌊(k:ℝ)^e⌋₊ : ℝ) + 1 := (Nat.lt_floor_add_one _).le
-  have room := g.prod_lower v h.mlo
-  have bound : (6:ℝ)*r.n ≤ ((⌊(k:ℝ)^e⌋₊ : ℝ) + 1) * r.m := by
-    refine (mul_le_mul_of_nonneg_left h.order (by norm_num : (0:ℝ) ≤ 6)).trans ?_
-    exact (g.jump (by norm_num) (by unfold e margin; linarith only [g.eta_pos])).trans room
-  exact_mod_cast bound
-
-theorem front : 10000 * (r.log*r.n) ≤ r.T * (r.m*s) := by
-  have room := g.prod_lower h.time_lower (g.prod_lower h.mlo h.supply)
-  have charge := g.prod (Nat.cast_nonneg _) (Nat.cast_nonneg _) (h.logs g) h.order
-  have e : (10000:ℝ)*((r.log:ℝ)*r.n) ≤ (r.T:ℝ)*((r.m:ℝ)*s) := by
-    refine (mul_le_mul_of_nonneg_left charge (by norm_num : (0:ℝ) ≤ 10000)).trans ?_
-    exact (g.jump (by norm_num) (by unfold margin; linarith only [g.eta_pos])).trans room
-  exact_mod_cast e
-
-theorem walls : 1000 * r.wall ≤ r.m*s := by
-  let e := 1 - α₀ ξ/2
-  have raw : (k:ℝ)^(1 + a ξ + p + 15*η ξ) ≤ (r.m:ℝ) * (k:ℝ)^e := by
-    refine (g.mono ?_).trans (g.prod_lower h.mlo le_rfl)
-    unfold e a η α₀
-    linarith only [g.pos,g.small]
-  have wall : (r.wall:ℝ) ≤ 2 * ((r.m:ℝ) * (k:ℝ)^e) := by
-    refine h.wall.trans ?_
-    change (k:ℝ)^(1+a ξ+p+15*η ξ)+(r.m:ℝ)*(k:ℝ)^e ≤ _
-    linarith only [raw]
-  have saved : (2000:ℝ) * (k:ℝ)^e ≤ s :=
-    (g.jump (by norm_num) (by unfold e α₀ margin η; linarith only [g.pos])).trans h.supply
-  have bound : (1000:ℝ)*r.wall ≤ (r.m:ℝ)*s := by
-    linarith only [wall,mul_le_mul_of_nonneg_left saved (Nat.cast_nonneg r.m)]
-  exact_mod_cast bound
-
-theorem clearance : 100000 * ((r.occupied + r.obstacles) * r.log^2) ≤ r.m*s := by
-  let e := 1 - α₀ ξ/2
-  have occ : (r.occupied:ℝ) ≤ (r.m:ℝ) * (k:ℝ)^e := by
-    refine (h.occupied g).trans ((g.mono ?_).trans (g.prod_lower h.mlo le_rfl))
-    unfold e a η α₀
-    linarith only [g.pos,g.small,h.xlo,h.plo]
-  have obs : (r.obstacles:ℝ) ≤ (r.m:ℝ) * (k:ℝ)^e := h.obstacles
-  have both : (r.occupied:ℝ) + r.obstacles ≤ 2 * ((r.m:ℝ)*(k:ℝ)^e) := by
-    linarith only [occ,obs]
-  have logs : (r.log:ℝ)^2 ≤ (k:ℝ)^(margin ξ + margin ξ) := by
-    rw [pow_two]
-    exact g.prod (Nat.cast_nonneg _) (Nat.cast_nonneg _) (h.logs g) (h.logs g)
-  have saved : (200000:ℝ) * (k:ℝ)^(e + (margin ξ + margin ξ)) ≤ s :=
-    (g.jump (by norm_num) (by unfold e α₀ margin η; linarith only [g.pos])).trans h.supply
-  have bound : (100000:ℝ) * (((r.occupied:ℝ)+r.obstacles)*(r.log:ℝ)^2) ≤ (r.m:ℝ)*s := by
-    calc
-      _ ≤ 100000 * (2 * ((r.m:ℝ)*(k:ℝ)^e) * (k:ℝ)^(margin ξ + margin ξ)) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul both logs (by positivity) (by positivity))
-          (by norm_num)
-      _ = (r.m:ℝ) * (200000 * (k:ℝ)^(e + (margin ξ + margin ξ))) := by
-        rw [rpow_add g.kpos e]; ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left saved (Nat.cast_nonneg _)
-  exact_mod_cast bound
-
-theorem room : Room r s ⌊(k:ℝ)^(1 + a ξ - p + 4*η ξ)⌋₊ where
-  time := h.positive g
-  rows := h.rows g
-  retire := h.retire g
-  bulky := h.bulky g
-  ban := by
-    have p := (Nat.le_div_iff_mul_le (by decide : 0 < 1000)).mp h.banCost
-    rwa [Nat.mul_comm]
-  prefixes := prefix_le g.loglo h.factor h.prefixBlocks h.prefixCost
-  walls := h.walls g
-  clearance := h.clearance g
-  front := h.front g
-
-end LargeTransversals.Upper.Search.ClockBill.Data
-
-end
-
-section
-
 noncomputable section
 
-/-!
-# Numerical conclusion of the search estimates
-
-The threshold for the inequalities depends on the fixed slack and the
-logarithmic exponent. The number of selected rows can subsequently be
-reduced to the exact quota required in a low phase.
--/
-
-namespace LargeTransversals.Upper.Search.ClockBill
-
-open Filter Real Finset
-
-variable {ξ x p : ℝ} {k c s : ℕ} {r : Count.Rates}
-
-/-- The extra one allows an out-of-range coordinate convention in the
-implementation of a path. All such coordinates map to its last vertex. -/
-theorem Data.pool_plus (h : Data ξ x p k c s r) (g : Large ξ k c)
-    (spacing : (r.m:ℝ) ≤ (k:ℝ)^(1 + a ξ - x + η ξ/2000)) :
-    ((r.singles + r.first r.blocks + 1 : ℕ) : ℝ) ≤ (k:ℝ)^(1 + a ξ - x + η ξ/1000) := by
-  let u := 1 + a ξ - x + η ξ/2000
-  let t := (k:ℝ)^u
-  let z := (k:ℝ)^margin ξ
-  have one : 1 ≤ t :=
-    one_le_rpow g.base (by unfold u; linarith only [g.eta_pos,h.plo,h.hi])
-  have large : 1 ≤ z := one_le_rpow g.base g.margin_pos.le
-  have sum : (r.m:ℝ)+r.blocks ≤ 2*t := by
-    unfold t u
-    linarith only [spacing,h.blocks]
-  have prep : ((r.m:ℝ)+r.blocks)*r.factor ≤ 2*t*z :=
-    mul_le_mul sum (h.fac g) (Nat.cast_nonneg _) (by linarith only [one])
-  have single : (r.singles:ℝ) ≤ t := h.singles
-  have base : t ≤ t*z := le_mul_of_one_le_right (by linarith only [one]) large
-  unfold Count.Rates.first
-  push_cast
-  calc
-    _ ≤ 4*(t*z) := by linarith only [prep,single,base,one]
-    _ = 4*(k:ℝ)^(u + margin ξ) := by rw [rpow_add g.kpos]
-    _ ≤ _ := g.jump (by norm_num) (by unfold margin u; linarith only [g.eta_pos])
-
-theorem Data.bounds (h : Data ξ x p k c s r) (g : Large ξ k c) :
-    Bounds ξ x p k s r where
-  fits := (h.room g).fits
-  mlo := h.lower_third g
-  mhi := h.upper_m g
-  q := h.quota g
-  pool spacing := (Nat.cast_le.mpr (Nat.le_add_right _ 1)).trans (h.pool_plus g spacing)
-
-theorem bounds (hξ : 0 < ξ) (hs : ξ ≤ 1/1000) (c : ℕ) :
-    ∀ᶠ k : ℕ in atTop, ∀ {x p : ℝ} {s : ℕ} {r : Count.Rates},
-      Data ξ x p k c s r → Bounds ξ x p k s r := by
-  filter_upwards [eventually_large hξ hs c] with _ g
-  intro _ _ _ _ d
-  exact d.bounds g
-
-/-- The three numerical tests and the guaranteed remainder, uniformly
-for all current rows and times. -/
-theorem fits (hξ : 0 < ξ) (hs : ξ ≤ 1/1000) (c : ℕ) :
-    ∀ᶠ k : ℕ in atTop, ∀ {x p : ℝ} {s : ℕ} {r : Count.Rates},
-      Data ξ x p k c s r →
-        r.Fits (r.m/3) (s/10) ⌊(k:ℝ)^(1 + a ξ - p + 4*η ξ)⌋₊ := by
-  filter_upwards [bounds hξ hs c] with _ all
-  intro _ _ _ _ d
-  exact (all d).fits
-
-theorem good (hξ : 0 < ξ) (hs : ξ ≤ 1/1000) (c : ℕ) :
-    ∀ᶠ k : ℕ in atTop, Good ξ k c := fits hξ hs c
-
-namespace Bounds
-
-variable (h : Bounds ξ x p k s r)
-include h
-
-theorem chosen_le : chosen ξ p k r.m ≤ r.m/3 := by
-  unfold chosen
-  split
-  · exact h.q
-  · exact le_rfl
-
-theorem large_count (high : a ξ / 2 ≤ p) :
-    (k:ℝ)^(1 + p - 2*η ξ) ≤ chosen ξ p k r.m ∧
-      (chosen ξ p k r.m : ℝ) ≤ (k:ℝ)^(1 + p + η ξ) := by
-  rw [chosen,ite_eq_right (not_lt.mpr high)]
-  exact ⟨h.mlo,(Nat.cast_le.mpr (Nat.div_le_self _ _)).trans h.mhi⟩
-
-theorem subset {A : Type*} {K : Finset A} (count : r.m/3 ≤ K.card) :
-    ∃ U ⊆ K, U.card = chosen ξ p k r.m :=
-  exists_subset_card_eq (h.chosen_le.trans count)
-
-/-- Directly enumerate a subset of the surviving indices in order. -/
-def selection {A : Type*} [LinearOrder A] (K : Finset A) (count : r.m/3 ≤ K.card) :
-    Fin (chosen ξ p k r.m) ↪o A :=
-  K.orderEmbOfCardLe (h.chosen_le.trans count)
-
-theorem selection_mem {A : Type*} [LinearOrder A] {K : Finset A}
-    (count : r.m/3 ≤ K.card) (i : Fin (chosen ξ p k r.m)) :
-    h.selection K count i ∈ K :=
-  K.orderEmbOfCardLe_mem _ _
-
-/-- The selection as an existential statement for a downstream construction. -/
-theorem reindex {A : Type*} [LinearOrder A] {K : Finset A} (count : r.m/3 ≤ K.card) :
-    ∃ f : Fin (chosen ξ p k r.m) ↪o A, ∀ i, f i ∈ K :=
-  ⟨h.selection K count,h.selection_mem count⟩
-
-end Bounds
-end LargeTransversals.Upper.Search.ClockBill
-
-end
-
-end
-
-section
-
-noncomputable section
-
-/-!
-# Initial and later schedules
-
-The horizon stays below the same initial length allowance for every
-nonnegative phase. The loss of the selection step applies to a gate
-count of exponent at least `1+p-η/3`.
--/
+/-! # Initial search thresholds -/
 
 namespace LargeTransversals.Upper.Search.ClockBill
 
 open Filter Real
 
-def horizon (ξ p : ℝ) (k : ℕ) : ℕ := ⌈(k:ℝ)^(a ξ - p + 4*η ξ)⌉₊
-def limit (ξ x p : ℝ) (k : ℕ) : ℕ := ⌈(k:ℝ)^(a ξ - x - p + 4*η ξ)⌉₊
-def volume (ξ p : ℝ) (k : ℕ) : ℕ := ⌊(k:ℝ)^(1 + a ξ - p + 4*η ξ)⌋₊
-
-/-- One threshold independent of the phase, row count and cost. -/
 structure Scale (ξ : ℝ) (k c : ℕ) : Prop where
   large : Large ξ k c
   wide : 2000 ≤ logK k
   «prefix» : logK k ^ (3*c+11) ≤ k
   firstRows : (k:ℝ)^(1 - η ξ) ≤ ((k / logK k ^ 28 : ℕ) : ℝ)
   firstSupply : (k:ℝ)^(1 - η ξ / 1000) ≤ ((k / logK k ^ 8 : ℕ) : ℝ)
-  time : ∀ p : ℝ, 0 ≤ p → horizon ξ p k ≤ k / logK k ^ 12
 
-variable {ξ x p : ℝ} {k c : ℕ}
+variable {ξ : ℝ} {k c : ℕ}
 
 theorem eventually_scale (hξ : 0 < ξ) (hs : ξ ≤ 1/1000) (c : ℕ) :
     ∀ᶠ k : ℕ in atTop, Scale ξ k c := by
@@ -607,64 +254,16 @@ theorem eventually_scale (hξ : 0 < ξ) (hs : ξ ≤ 1/1000) (c : ℕ) :
   filter_upwards [eventually_large hξ hs c,eventually_ge_atTop (2^2000:ℕ),
     eventually_polylog (3*c+11) 1 (show (0:ℝ) < 1 by norm_num),
     ArmScale.eventually_div hη tiny 28,
-    ArmScale.eventually_div (show 0 < η ξ/1000 by positivity) (by linarith) 8,
-    ArmScale.eventually_div (show (0:ℝ) < 1/10 by norm_num) (by norm_num) 12]
-    with k large wide pref rows supply time
+    ArmScale.eventually_div (show 0 < η ξ/1000 by positivity) (by linarith) 8] with k large wide pref rows supply
   have log : 2000 ≤ logK k :=
     (Nat.le_log_of_pow_le (by decide) wide).trans (Nat.le_succ _)
   rw [one_mul,rpow_one] at pref
-  refine ⟨large,log,by exact_mod_cast pref,rows,supply,?_⟩
-  intro p hp
-  apply Nat.ceil_le.mpr
-  exact (large.mono (by unfold a η; linarith only [hp,hξ,hs])).trans time
+  exact ⟨large,log,by exact_mod_cast pref,rows,supply⟩
 
 namespace Scale
 
 variable (g : Scale ξ k c)
 include g
-
-theorem limit_le (xlo : 0 ≤ x) : limit ξ x p k ≤ horizon ξ p k :=
-  Nat.ceil_mono (g.large.mono (by linarith only [xlo]))
-
-theorem lim_time (xlo : 0 ≤ x) (plo : 0 ≤ p) :
-    limit ξ x p k ≤ k / logK k ^ 12 :=
-  (g.limit_le xlo).trans (g.time p plo)
-
-theorem next_rows {n m N : ℕ} (hn : n ≤ k^3)
-    (many : N ≤ 128 * pickRadix ξ k * (Nat.log 2 n + 1)^3 * m)
-    (mass : (k:ℝ)^(1 + p - η ξ/3) ≤ N) :
-    (k:ℝ)^(1 + p - η ξ) ≤ m := by
-  have hp := g.large.kpos
-  have ep := g.large.eta_pos
-  have logs : (logK n:ℝ) ≤ (k:ℝ)^margin ξ := g.large.logs _ hn
-  have cube : (logK n:ℝ)^3 ≤ (k:ℝ)^(margin ξ + margin ξ + margin ξ) := by
-    rw [pow_succ,pow_two]
-    exact g.large.prod (by positivity) (by positivity)
-      (g.large.prod (by positivity) (by positivity) logs logs) logs
-  have rad : (pickRadix ξ k:ℝ) ≤ 2 * (k:ℝ)^(η ξ/2) :=
-    PickScale.ceil_bound g.large.base (by positivity) le_rfl
-  have scale : (128:ℝ) * pickRadix ξ k * (logK n:ℝ)^3 ≤ (k:ℝ)^(2*η ξ/3) := by
-    calc
-      _ ≤ 128 * (2 * (k:ℝ)^(η ξ/2)) *
-          (k:ℝ)^(margin ξ + margin ξ + margin ξ) :=
-        mul_le_mul (mul_le_mul_of_nonneg_left rad (by norm_num)) cube
-          (by positivity) (by positivity)
-      _ = 256 * (k:ℝ)^(η ξ/2 + (margin ξ + margin ξ + margin ξ)) := by
-        rw [rpow_add hp (η ξ / 2)]; ring
-      _ ≤ _ := g.large.jump (by norm_num) (by unfold margin; linarith only [ep])
-  have count : (N:ℝ) ≤ 128 * (pickRadix ξ k:ℝ) * (logK n:ℝ)^3 * m := by
-    unfold logK
-    exact_mod_cast many
-  apply le_of_mul_le_mul_left _ (rpow_pos_of_pos hp (2*η ξ/3))
-  rw [← rpow_add hp,show 2*η ξ/3 + (1+p-η ξ) = 1+p-η ξ/3 by ring]
-  exact mass.trans (count.trans (mul_le_mul_of_nonneg_right scale (Nat.cast_nonneg _)))
-
-theorem cube {n : ℕ} (hn : (n:ℝ) ≤ (k:ℝ)^(2+a ξ)) : n ≤ k^3 := by
-  have lower := hn.trans (g.large.mono (show 2+a ξ ≤ (3:ℝ) by
-    unfold a
-    linarith only [g.large.pos]))
-  norm_num at lower
-  exact_mod_cast lower
 
 theorem factor {f : ℕ} (h : f ≤ logK k^c) : (f:ℝ) ≤ (k:ℝ)^(η ξ/1000) :=
   (show (f:ℝ) ≤ (logK k:ℝ)^c by exact_mod_cast h).trans

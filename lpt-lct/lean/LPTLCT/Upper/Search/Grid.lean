@@ -1,61 +1,8 @@
 module
 
-public import LPTLCT.Upper.Search.NextGeometry
 public import LPTLCT.Upper.Search.CountBound
 
 @[expose] public section
-
-section
-
-noncomputable section
-
-/-! # A later scene may read the track in either direction -/
-
-namespace LargeTransversals.Upper.Search.Next.Setup
-
-open Finset SimpleGraph
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {P D R : Finset V} {F : Set (Finset V)} {σ : ℕ} {t base : Track G P σ}
-    {good old : Finset ℕ} {d w g J : ℕ} {s : ℕ → ℕ}
-    {sector : ℕ → ℕ} {n radix T B cap L : ℕ}
-    (q : Setup t F D R good old d w g J s) (sel : q.Pick sector n radix T B) (Z : ℕ)
-
-/-- Only the selected roots are checked when applying `Reserve.Start.scene`.
-In particular `fr` may already be a restricted common parent class. -/
-theorem start (fr : Inherit.Frame base) (rev : Bool)
-    (read : t = if rev then base.reverse else base) (reserve : fr.reserve ⊆ R)
-    (empty : ∀ p ∈ fr.roots, fr.tail p = ∅)
-    (short : 50*g ≤ d) (narrow : 50*w ≤ d)
-    (time : T+w+2 ≤ cap) (length : t.p.length < 2^L) :
-    Reserve.Start base fr (q.data sel Z) rev d cap w L where
-  valid := q.valid sel Z
-  pre _ hi := Or.inl (sel.sub hi)
-  geometry := q.geometry sel Z short narrow time length
-  reading := read
-  spaced _ hi _ hj ne := q.spacing sel Z hi hj ne
-  width _ hi := q.width sel Z hi
-  short := by omega
-  old := reserve
-  free _ hi := (q.disjoint sel Z _ hi).mono_right reserve
-  locked := by
-    intro p hp
-    rw [empty p hp]
-    exact empty_subset _
-  exterior := by
-    intro p hp
-    rw [empty p hp]
-    exact disjoint_empty_left _
-  separate := by
-    intro p hp _ _ _
-    rw [empty p hp]
-    exact disjoint_empty_left _
-
-end LargeTransversals.Upper.Search.Next.Setup
-
-end
-
-end
 
 section
 

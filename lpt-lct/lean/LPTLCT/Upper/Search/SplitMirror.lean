@@ -1,55 +1,9 @@
 module
 
+public import LPTLCT.Upper.Search.Split
 public import LPTLCT.Upper.Search.FormGrowth
 
 @[expose] public section
-
-section
-
-/-! # The sector order inherited by a left search -/
-
-namespace LargeTransversals.Upper.Search.Split
-
-open Finset
-
-theorem lt_of_sector_lt {d x y : ℕ} (h : sector d x < sector d y) : x < y :=
-  lt_of_not_ge (fun h' => h.not_ge (sector_mono d h'))
-
-theorem bit_eq_of_toNat {x d : ℕ} {b : Bool} (h : x / 2^d % 2 = b.toNat) :
-    bit d x = b := by
-  have h' := (bit_toNat d x).symm.trans h
-  cases h₀ : bit d x <;> cases b <;> simp_all
-
-variable {gates keep A : Finset ℕ} {parents pool P : ℕ → Finset ℕ}
-  {L d : ℕ} {sign : Bool}
-
-/-- Any further restriction of the selected gates and candidate parents
-retains both the within-pair orientation and the order across pairs. -/
-def SectorChoice.sectors (h : SectorChoice gates parents L d sign keep pool)
-    (ha : A ⊆ keep) (hp : ∀ y ∈ A, P y ⊆ pool y) : Form.Sectors A P where
-  idx := Split.sector d
-  forward := !sign
-  mono := (sector_mono d).monotoneOn _
-  same := by
-    intro x hx y hy heq p hmem
-    have hs := heq.trans (h.sector y (ha hy) p (hp y hy hmem)).symm
-    have hb := bit_eq_of_toNat (h.side x (ha hx))
-    have hb' := bit_eq_of_toNat (h.opposite y (ha hy) p (hp y hy hmem))
-    constructor
-    · intro hsign
-      exact before_of_bits hs (hb.trans (by cases sign <;> simp_all)) (hb'.trans hsign)
-    · intro hsign
-      exact before_of_bits hs.symm (hb'.trans hsign) (hb.trans (by cases sign <;> simp_all))
-  across := by
-    intro x hx y hy hlt p h₁ q h₂
-    have hs := h.sector x (ha hx) p (hp x hx h₁)
-    have ht := h.sector y (ha hy) q (hp y hy h₂)
-    exact ⟨lt_of_sector_lt (hlt.trans_eq ht.symm),
-      lt_of_sector_lt (hs.trans_lt hlt), lt_of_sector_lt ((hs.trans_lt hlt).trans_eq ht.symm)⟩
-
-end LargeTransversals.Upper.Search.Split
-
-end
 
 section
 
@@ -416,93 +370,5 @@ theorem turnLeft (h : Distinct z X M d μ)
     · exact Or.inl fun i a => (hv i a).1 hf
 
 end LargeTransversals.Upper.Search.Split
-
-end
-
-section
-
-/-!
-# Sector order in the orientation of a connection test
-
-The parent reservoir is indexed by original positions. A working
-gate is queried after transporting it back to that order, and the
-selected parent is then transported to the working order.
--/
-
-namespace LargeTransversals.Upper.Search.Form.Sectors
-
-open Finset Inherit Pattern
-
-variable {T : Finset ℕ} {parents : ℕ → Finset ℕ}
-
-/-- Only equality of sector indices is used in the connection test. -/
-def address (s : Sectors T parents) (rev : Bool) (n x : ℕ) := s.idx (Pattern.flip rev n x)
-
-def gatesFirst (s : Sectors T parents) (rev : Bool) : Bool :=
-  if rev then !s.forward else s.forward
-
-variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {P D : Finset V} {σ cap : ℕ}
-  {base : Track G P σ} {A : Frame base} {S : Supply base A D cap}
-
-theorem same_flip (s : Sectors T S.parents) (rev : Bool)
-    (inside : ∀ y ∈ T, y ≤ base.p.length) :
-    ∀ y ∈ T.image (Pattern.flip rev base.p.length), ∀ z ∈ T.image (Pattern.flip rev base.p.length),
-      s.address rev base.p.length y = s.address rev base.p.length z →
-      ∀ p ∈ S.parents (Pattern.flip rev base.p.length y),
-        if s.gatesFirst rev then z < Pattern.flip rev base.p.length p
-        else Pattern.flip rev base.p.length p < z := by
-  intro y hy z hz eq p hp
-  obtain ⟨u,hu,rfl⟩ := mem_image.mp hy
-  obtain ⟨v,hv,rfl⟩ := mem_image.mp hz
-  have h₁ := inside u hu
-  have h₂ := inside v hv
-  rw [flip_flip rev h₁] at hp
-  simp only [address,flip_flip rev h₁,flip_flip rev h₂] at eq
-  have h₃ := A.valid _ (S.sampled (S.options u hp))
-  obtain ⟨hf,hb⟩ := s.same v hv u hu eq.symm p hp
-  cases rev <;> cases h : s.forward <;>
-    simp only [gatesFirst,Pattern.flip,h,Bool.not_true,Bool.not_false,Bool.false_eq_true,
-      Bool.true_eq_false,ite_true,ite_false,true_implies,false_implies] at hf hb ⊢ <;> omega
-
-theorem apart_flip (s : Sectors T S.parents) (rev : Bool)
-    (inside : ∀ y ∈ T, y ≤ base.p.length) :
-    ∀ y ∈ T.image (Pattern.flip rev base.p.length), ∀ z ∈ T.image (Pattern.flip rev base.p.length),
-      y < z → s.address rev base.p.length y ≠ s.address rev base.p.length z →
-      ∀ p ∈ S.parents (Pattern.flip rev base.p.length y), ∀ q ∈ S.parents (Pattern.flip rev base.p.length z),
-        if s.gatesFirst rev then y < Pattern.flip rev base.p.length p ∧
-          Pattern.flip rev base.p.length p < z ∧ z < Pattern.flip rev base.p.length q
-        else Pattern.flip rev base.p.length p < y ∧ y < Pattern.flip rev base.p.length q ∧
-          Pattern.flip rev base.p.length q < z := by
-  intro y hy z hz hlt ne p hp q hq
-  obtain ⟨u,hu,rfl⟩ := mem_image.mp hy
-  obtain ⟨v,hv,rfl⟩ := mem_image.mp hz
-  have h₁ := inside u hu
-  have h₂ := inside v hv
-  rw [flip_flip rev h₁] at hp
-  rw [flip_flip rev h₂] at hq
-  simp only [address,flip_flip rev h₁,flip_flip rev h₂] at ne
-  have h₃ := A.valid _ (S.sampled (S.options u hp))
-  have h₄ := A.valid _ (S.sampled (S.options v hq))
-  obtain ⟨huf,hub⟩ := s.same u hu u hu rfl p hp
-  obtain ⟨hvf,hvb⟩ := s.same v hv v hv rfl q hq
-  cases rev
-  · change u < v at hlt
-    have ho := lt_of_le_of_ne (s.mono hu hv hlt.le) ne
-    obtain ⟨a,b,_⟩ := s.across u hu v hv ho p hp q hq
-    cases h : s.forward
-    · simpa only [gatesFirst,Pattern.flip,h,Bool.false_eq_true,ite_false] using
-        And.intro (hub h) (And.intro a (hvb h))
-    · simpa only [gatesFirst,Pattern.flip,h,Bool.false_eq_true,ite_false,ite_true] using
-        And.intro (huf h) (And.intro b (hvf h))
-  · change base.p.length - u < base.p.length - v at hlt
-    have hgt : v < u := by omega
-    have ho := lt_of_le_of_ne (s.mono hv hu hgt.le) ne.symm
-    obtain ⟨a,b,_⟩ := s.across v hv u hu ho q hq p hp
-    cases h : s.forward <;>
-      simp only [gatesFirst,Pattern.flip,h,Bool.not_true,Bool.not_false,Bool.false_eq_true,
-        Bool.true_eq_false,ite_true,ite_false,true_implies,false_implies]
-        at huf hub hvf hvb ⊢ <;> omega
-
-end LargeTransversals.Upper.Search.Form.Sectors
 
 end

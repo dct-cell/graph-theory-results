@@ -133,28 +133,6 @@ theorem returns (h : FrameRoutes z S L c)
 
 end FrameRoutes
 
-namespace Proposal
-
-variable {S : Inherit.Frame z.t} {sc : Reserve.Scene z.t S m g z.d.length cap w}
-    {R : Field G F z.d.support.toFinset m s (logK k)}
-    {B : Bucket R (Delta ξ β k) T} (H : Proposal z sc B slots choices)
-
-/-- Instantiate the restricted old wall only after sampling. -/
-theorem routes (h : FrameRoutes z S (logK k) c)
-    (base : ∀ i, (R.row i).base = z.t.p.getVert (sc.pos i)) : H.Routes c := by
-  let f := fun i : ↥H.sample => sc.pos i.val
-  have eq : (fun i : ↥H.sample => (R.row i.val).base) =
-      (fun i : ↥H.sample => z.t.p.getVert (f i)) := funext (fun i => base i.val)
-  unfold Routes
-  rw [eq]
-  exact h.supply f (fun _ _ e => Subtype.ext (sc.pos_injective e)) (fun i => sc.roots i.val)
-    subset_union_left (fun i => (subset_biUnion_of_mem (fun j : Fin m => S.tail (sc.pos j)) i.property).trans subset_union_right)
-
-theorem Delivery.routes {H : Proposal z sc B slots choices}
-    (D : H.Delivery c c') : FrameRoutes z D.frame (logK k) c := Or.inr D.fans
-
-end Proposal
-
 end LargeTransversals.Upper.Search
 
 end

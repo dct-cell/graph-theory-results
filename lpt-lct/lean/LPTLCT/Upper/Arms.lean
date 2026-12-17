@@ -1168,44 +1168,7 @@ theorem standard (k scale : ℕ) :
     Search.Standard k scale (params k (Search.logK k) scale) :=
   ⟨rfl,rfl,rfl,le_rfl,rfl,rfl,rfl⟩
 
-theorem Enough.flow (e : Enough k n L scale) (room : Room k n L)
-    (coef : 1 ≤ (L:ℝ)*c) (kn : k ≤ n) :
-    FlowFits k n n 0 (params k L scale).r (params k L scale).p (params k L scale).f
-      (k/L^15) (1/8) c :=
-  ⟨e.supply (m := 15) (by decide),e.narrow,e.half,e.budget,e.p_volume,e.k_r,
-    e.small_volume,e.long room coef kn⟩
-
-/-- A single threshold works for every graph order in the desired range. -/
-theorem eventually_fits (pos : 0 < ξ) (depth : 8 ≤ scale) (hc : 0 < c) :
-    ∀ᶠ k : ℕ in atTop, ∀ n : ℕ, k ≤ n → (n:ℝ) ≤ (k:ℝ)^(2+Search.a ξ) →
-      ∃ (b : ArmParams) (t : ℕ), b.Fits k n 0 ∧ Search.Standard k scale b ∧
-        FlowFits k n n 0 b.r b.p b.f t (1/8) c := by
-  filter_upwards [eventually_enough pos depth hc] with k e n kn ord
-  obtain ⟨ok,r,h⟩ := e n ord
-  exact ⟨_,_,ok.fits,standard _ _,ok.flow r h kn⟩
-
 end ArmNumbers
-
-/-- Given the ordered detour theorem and the exclusion of a search instance,
-there is no large transversal with order at most the stated power of k. -/
-theorem no_small (rail : ∀ ε : ℝ, 0 < ε → ∃ c : ℝ, 0 < c ∧ Rail.Three ε c)
-    (no : Search.NoArms.{0}) (ξ : ℝ) (pos : 0 < ξ) (small : ξ ≤ 1/1000) :
-    ∀ᶠ k : ℕ in atTop, ∀ {V : Type} [DecidableEq V] [Fintype V]
-      (G : SimpleGraph V) (F : Set (Finset V)), τ F = k → Intersecting F →
-      (∀ A ∈ F, Deficit G A 0) → (Fintype.card V : ℝ) ≤ (k:ℝ)^(2+Search.a ξ) → False := by
-  obtain ⟨c,hc,three⟩ := rail (1/8) (by norm_num)
-  obtain ⟨scale,depth,search⟩ := no ξ pos small
-  filter_upwards [search,ArmNumbers.eventually_fits pos depth hc] with k search' num
-  intro V _ _ G F eq int defi order
-  subst k
-  obtain ⟨X,minX⟩ := τ_minimum int.empty_notMem
-  obtain ⟨b,t,fit,standard,flow⟩ := num (Fintype.card V) (τ_le_univ int.empty_notMem) order
-  obtain ⟨z⟩ := arms_exact three fit flow int minX defi
-  have len := z.length_upper (ℓ := Fintype.card V) fit int minX defi
-    (fun A _ => (card_le_univ A).trans (Nat.le_succ _)) flow.marks flow.small
-  exact search' G F X b rfl order int defi minX fit standard z
-    (len.trans (Nat.mul_le_mul_right _ (by decide)))
-
 end LargeTransversals.Upper
 
 end

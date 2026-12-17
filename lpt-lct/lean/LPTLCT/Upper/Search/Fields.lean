@@ -304,27 +304,6 @@ def build (back : BackReturns p.rows (S.pool.image t.p.getVert)) :
   cells := fun _ _ h => p.disjoint_rows _ _ h
   returns := back
 
-theorem level {ξ x phase : ℝ} {k c : ℕ} {B : Count.Barriers}
-    (p : Pick S s (logK k) m)
-    (back : BackReturns p.rows (S.pool.image t.p.getVert))
-    (budget : Count.Budget cfg F B r)
-    (data : ClockBill.Data ξ x phase k c s r) (bnd : ClockBill.Bounds ξ x phase k s r)
-    (counts : (r.m:ℝ) ≤ (k:ℝ)^(1 + a ξ - x + η ξ/2000))
-    (mode : phase = 0 ∨ κ ξ + 3*α₀ ξ ≤ phase)
-    (low : phase < a ξ / 2 → m = Q ξ k)
-    (high : a ξ / 2 ≤ phase →
-      (k:ℝ)^(1 + phase - 2*η ξ) ≤ m ∧ (m:ℝ) ≤ (k:ℝ)^(1 + phase + η ξ))
-    (small : logK k * s ≤ k)
-    (vol : volume = ⌊(k:ℝ)^(1+a ξ-phase+4*η ξ)⌋₊) :
-    Level ξ x phase k m s (p.build back) := by
-  refine ⟨mode,data.hi,low,high,data.supply,small,?_,?_⟩
-  · intro i
-    refine le_trans (Nat.cast_le.mpr (S.size _ (p.kept i))) ?_
-    rw [vol]
-    exact Nat.floor_le (Real.rpow_nonneg (by positivity) _)
-  · refine le_trans (Nat.cast_le.mpr (card_image_le.trans (pool_size S budget))) ?_
-    exact bnd.pool counts
-
 theorem exit_record (back : BackReturns p.rows (S.pool.image t.p.getVert))
     {i : Fin m} {v : V} (hv : v ∈ ((p.build back).row i).exits) :
     t.idx v ∈ S.pool ∧ A.Contact (p.pos i) S.time (t.idx v) := by

@@ -1,6 +1,7 @@
 module
 
 public import LPTLCT.Upper.Physical.Rate
+public import LPTLCT.Upper.Physical.Geometry
 
 @[expose] public section
 
@@ -12,19 +13,13 @@ namespace LargeTransversals.Upper.Physical
 
 open SimpleGraph Finset
 
-/-!
-# Numerical estimates for protecting sampled and grouped terminals
-
-All comparisons here have integer conclusions. The loss of the dyadic
-order range is offset by the sampling exponent. For a grouped selection
-the costs per label and the number of labels carry opposite exponents.
--/
+/-! # The cost of the protected ear -/
 
 namespace Protect
 
 open Search Rate
 
-variable {ξ p F : ℝ} {k K M N r₀ Δ low u T : ℕ}
+variable {ξ : ℝ} {k T : ℕ}
 
 theorem log_large (g : Large ξ k) : 10000 ≤ logK k := by
   have := g.lower
@@ -32,48 +27,6 @@ theorem log_large (g : Large ξ k) : 10000 ≤ logK k := by
 
 theorem log_power (g : Large ξ k) : 10000 ≤ (logK k)^5 :=
   (log_large g).trans (Nat.le_self_pow (by decide) _)
-
-theorem maxLine_small (g : Large ξ k) (lines : Lines ξ p F) :
-    10000 * maxLine ξ p k ≤ k := by
-  obtain ⟨lo,hi⟩ := lines.toPhase.size
-  have z : 0 ≤ f ξ p + 10 * η ξ := by linarith only [lo,g.ηpos]
-  have ub : UB k (maxLine ξ p k) (f ξ p + 10 * η ξ + sl ξ) := g.up_hi z
-  apply ((g.constant 10000 (by decide)).mul ub g).le g.own.2 g
-  have pos := g.pos
-  unfold sl η
-  unfold a at hi
-  linarith only [hi,pos]
-
-theorem sample_small (h : Data ξ p F k K M N r₀ Δ low)
-    (size : UB k u (1 - (F + 12*η ξ) + η ξ)) :
-    10000 * (u * min T (2*low-1)) ≤ k := by
-  have g := h.large
-  have scale := (g.constant 2 (by decide)).mul h.line_hi g
-  have short := scale.shrink (show min T (2*low-1) ≤ 2*low by omega)
-  apply ((g.constant 10000 (by decide)).mul (size.mul short g) g).le g.own.2 g
-  unfold sl
-  linarith only [g.ηpos]
-
-/-- The estimate has spare powers to cover rounding of the three
-discrete parameters of a plan. -/
-theorem group_small (g : Large ξ k) (lines : Lines ξ p F) (a₀ : Network.Plan)
-    (stock : UB k a₀.K (1 - f ξ p + δ ξ p - 24*η ξ))
-    (cost : UB k a₀.M (f ξ p - δ ξ p + 20*η ξ))
-    (limit : UB k a₀.limit (δ ξ p - (f ξ p - F) + 5*η ξ)) :
-    10000 * (a₀.M * (a₀.K + a₀.limit)) ≤ k := by
-  have right := lines.right.trans lines.toPhase.size.2
-  have pos := g.pos
-  have both : UB k (a₀.M*a₀.K + a₀.M*a₀.limit) (1-η ξ) := by
-    apply (cost.mul stock g).add (cost.mul limit g) g
-    · unfold sl
-      linarith only [g.ηpos]
-    · unfold sl η
-      unfold a at right
-      linarith only [right,pos]
-  rw [← Nat.mul_add] at both
-  apply ((g.constant 10000 (by decide)).mul both g).le g.own.2 g
-  unfold sl
-  linarith only [g.ηpos]
 
 /-- Divide the ear's cost certificate by its large logarithmic weight,
 retaining an integer inequality throughout. -/
@@ -99,13 +52,7 @@ namespace LargeTransversals.Upper.Physical
 
 open SimpleGraph Finset
 
-/-!
-# Eligible indices on the original priced system
-
-The index set remains in Fin b. No prices are recomputed after passing
-to the eligible terminal list, so both the return line and unused lines
-retain their roles in the price estimate.
--/
+/-! # Counting eligible donor terminals -/
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
     {F : Set (Finset V)} {D : Finset V} {m s L b T : ℕ}
@@ -132,54 +79,9 @@ theorem candidate_image : d.candidate.image (A.terminal d.i) = d.W := by
 theorem candidate_card : d.candidate.card = d.W.card := by
   rw [← d.candidate_image,card_image_of_injective _ (A.terminal_inj _)]
 
-theorem candidate_eq (a : Fin b) (ha : a ∈ d.candidate) :
-    A.path d.i a = d.line (A.terminal d.i a) (d.mem_candidate.mp ha) := by
-  have eq : C.index d.i (A.terminal d.i a) (d.entry _ (d.mem_candidate.mp ha)) = a :=
-    A.terminal_inj _ (C.endpoint _ _ _)
-  exact congrArg (A.path d.i) eq.symm
-
-theorem candidate_free (a : Fin b) (ha : a ∈ d.candidate) :
-    Disjoint (A.path d.i a).verts d.S₀ := by
-  rw [d.candidate_eq a ha]
-  exact d.line_free _ _
-
-theorem candidate_mark (a : Fin b) (ha : a ∈ d.candidate) :
-    (A.path d.i a).x ∈ d.ear.I := by
-  rw [d.candidate_eq a ha]
-  exact d.line_mark _ _
-
-theorem marks_sub :
-    d.candidate.image (fun a => (A.path d.i a).x) ⊆ d.ear.I := by
-  intro v hv
-  obtain ⟨a,ha,rfl⟩ := mem_image.mp hv
-  exact d.candidate_mark _ ha
-
-theorem candidate_short (a : Fin b) (ha : a ∈ d.candidate) :
-    (A.path d.i a).verts.card ≤ min T (2*C.low-1) := by
-  rw [d.candidate_eq a ha]
-  apply le_min (C.short _ _ _)
-  exact Nat.le_sub_one_of_lt (C.band _ _ _).2
-
-theorem return_short : d.S₀.card ≤ T := C.short _ _ _
-
 theorem candidate_bound : d.W.card ≤ b := by
   rw [← d.candidate_card]
   simpa using card_le_univ d.candidate
-
-theorem candidate_large {q loss : ℕ} (pruned : C.Pruned q loss) :
-    b ≤ 8 * loss * d.candidate.card := by
-  rw [d.candidate_card]
-  exact (pruned.dense _ d.row_mem).trans
-    ((Nat.mul_le_mul_left _ d.many).trans_eq (by ring))
-
-/-- Away from the return line, the ear meets the donor region only
-on the donor interval. -/
-theorem region_off {S : Finset V} (sub : S ⊆ (R.row d.i).C \ d.S₀) :
-    S ∩ d.H ⊆ d.ear.I := by
-  intro v hv
-  obtain ⟨hs,hh⟩ := mem_inter.mp hv
-  obtain ⟨hc,h0⟩ := mem_sdiff.mp (sub hs)
-  exact (mem_union.mp (d.region (mem_inter.mpr ⟨hc,hh⟩))).resolve_right h0
 
 end Donor
 

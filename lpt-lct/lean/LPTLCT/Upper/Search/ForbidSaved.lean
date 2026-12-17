@@ -3,6 +3,8 @@ module
 public import LPTLCT.Upper.Search.ClockBillNext
 public import LPTLCT.Upper.Search.RestoreParallel
 public import LPTLCT.Upper.Search.IntactCheckpoint
+public import LPTLCT.Upper.Search.PatternPorts
+public import Mathlib.Data.Finset.Sum
 
 @[expose] public section
 
@@ -456,36 +458,6 @@ end
 
 section
 
-/-! # Interface of the robust exclusion in a later generation -/
-
-namespace LargeTransversals.Upper.Search.Forbid
-
-open SimpleGraph Finset Inherit Pattern
-
-universe u
-
-def Prohibition : Prop :=
-  ∀ {V : Type u} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {X : Finset V} {a : ArmParams}
-    {M cap j J T g Z B n growth : ℕ} {rev gatesFirst : Bool}
-    {R : Finset V} {good fixed : Finset ℕ} {win : ℕ → ℕ → Window}
-    {block sector : ℕ → ℕ}
-    (z : Arms G F X 0 a) (A : Frame z.t) (S : Supply z.t A z.d.support.toFinset cap),
-    Realization z M cap j A → j ≤ M →
-    Land (oriented z.t rev) R good fixed win block cap J →
-    Sector S rev gatesFirst R good fixed sector →
-    Budget M cap T g Z B z.d.length (z.hi-z.lo) S.pool.card →
-    ∀ sel : Selection good sector
-      (certificates (oriented z.t rev) win z.d.support.toFinset R fixed block T g) n growth J B,
-    Exclusion (oriented z.t rev) sel.Y (win sel.j) sel.pool sel.S z.d.support.toFinset R
-      fixed block T g Z 3
-
-end LargeTransversals.Upper.Search.Forbid
-
-end
-
-section
-
 /-!
 # Opening and resolving a marker in a physical circuit
 
@@ -676,29 +648,13 @@ end
 
 section
 
-/-!
-# Physical obstacle sets for a moving earlier gate
-
-The provisional marker is removed before reading the order of the
-positions used by the conflict. The chosen real sites do not depend on
-which particular opening of the marker is obtained.
--/
+/-! # Resolving a pair of issuing intervals at a fixed marker -/
 
 namespace LargeTransversals.Upper.Search.Forbid
 
 open SimpleGraph Finset Restore Splice Clock
 
-variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {s t a b z m : V}
-  {r : G.Walk s t} {Q D : Finset ℕ} {i : ℕ}
-
-theorem Visible.cut_marker {p : G.Walk z z} {q : G.Walk a b}
-    (h : Visible r Q D i p) (off : m ∉ r.support) (cut : ExactCut p m q) :
-    Visible r Q D i q where
-  present x hx := by
-    rw [← List.mem_toFinset,cut.2.2.1,mem_erase,List.mem_toFinset]
-    exact ⟨fun e => off (e ▸ r.getVert_mem_support x), h.present x hx⟩
-  full x hx y hy xy side fixed := (h.full x hx y hy xy side fixed).cut_marker off cut.2.2.2
-
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V}
 variable {P : Finset V} {σ : ℕ} {t : Track G P σ} {A B : Window} {M : Mask V}
   {T g Z α β mark : ℕ} {u : V ⊕ ℕ} {p : (Over G).Walk u u}
 
@@ -709,33 +665,6 @@ theorem Test.apply_direct (h : Test t.p A B M T g)
   obtain ⟨w,cut,fr⟩ := load.open_at h.valid
   obtain ⟨sites,v,q,res⟩ := h.over.resolve (rail_path t) fr
   exact ⟨_,_,_,action_of_open cut res⟩
-
-/-- A plan chosen before selecting the earlier gate and its certificate.
-The moving coordinate will be the base of that earlier gate. -/
-def Protected (t : Track G P σ) (A B : Window) (M : Mask V) (T g α β mark : ℕ)
-    (block : ℕ → ℕ) (U : Finset ℕ) (D : ℕ → Finset ℕ) (W : Finset V) : Prop :=
-  ∀ j ∈ U, ∀ i, Station block t.p.length i → A.hi < i → B.hi < i →
-    ∀ {u : V ⊕ ℕ} {p : (Over G).Walk u u}, Loaded t A B M T g α β mark p →
-      Visible (rail t) (M.track A B) (D j) i p →
-      ∃ sites ⊆ W, ∃ v : V ⊕ ℕ, ∃ q : (Over G).Walk v v, Action t A B M T g mark p q sites
-
-theorem Test.protect (h : Test t.p A B M T g)
-    {block : ℕ → ℕ} (convex : Clear.Convex block t.p.length)
-    (size : (M.body.image block).card ≤ 2*(Z+1)+1)
-    (α β mark : ℕ) (U : Finset ℕ) (D : ℕ → Finset ℕ)
-    (d : ℕ) (bound : ∀ u ∈ U, (D u).card ≤ d) :
-    ∃ W : Finset V, W.card ≤ U.card * ((2*(Z+1)+4) * LevelPick.orderCost d) * (12*T+20) ∧
-      Protected t A B M T g α β mark block U D W := by
-  have c : Clear.Convex block (rail t).length := by rwa [rail_len]
-  obtain ⟨S,card,all⟩ := Parallel.obstacles (h.over.parallel (rail_path t))
-    (rail_path t) h.valid.over c size α β (.inr mark) U D d bound
-  refine ⟨S.toLeft,card_toLeft_le.trans card,?_⟩
-  intro j hj i fixed first second u p load vis
-  obtain ⟨w,cut,fr⟩ := load.open_at h.valid
-  have atGate : Station block (rail t).length i := by rwa [rail_len]
-  obtain ⟨sites,sub,v,q,res⟩ := all j hj i atGate first second w fr
-    (vis.cut_marker (marker_off t mark) cut)
-  exact ⟨_,toLeft_subset_toLeft sub,_,_,action_of_open cut res⟩
 
 end LargeTransversals.Upper.Search.Forbid
 

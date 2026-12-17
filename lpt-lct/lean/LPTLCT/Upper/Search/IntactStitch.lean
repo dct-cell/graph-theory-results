@@ -1,5 +1,6 @@
 module
 
+public import LPTLCT.Upper.Search.InheritSupply
 public import LPTLCT.Upper.Search.RestoreCables
 
 @[expose] public section

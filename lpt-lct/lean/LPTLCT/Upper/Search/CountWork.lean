@@ -1,6 +1,7 @@
 module
 
 public import LPTLCT.Upper.Search.GrowLayer
+public import LPTLCT.Upper.Search.PatternPorts
 
 @[expose] public section
 

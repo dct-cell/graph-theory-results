@@ -1,5 +1,7 @@
 module
 
+public import LPTLCT.Upper.Search.Grid
+public import LPTLCT.Upper.Search.SceneStartDefs
 public import LPTLCT.Upper.Search.ForbidSaved
 
 @[expose] public section

@@ -533,10 +533,10 @@ open SimpleGraph
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V}
 
 variable {I : Type*} [DecidableEq I] {W U Z P : Finset V}
-  {R Δ B h n gap sep w : ℕ} {grp : V → Finset V} {Q : Greedy.Grid I V W U R Δ B}
+  {R Δ B : ℕ}
 
 /-!
-# The geometry required for the alternating chains
+# The geometry of a clean tile
 
 A tile stores a protected private set outside all labels. Every pair of
 marks of that tile can be joined inside that set, with length certified both
@@ -557,90 +557,6 @@ structure Geometry (G : SimpleGraph V) (Q : Greedy.Grid I V W U R Δ B)
     ∃ p : G.Walk x y, p.IsPath ∧ max (Nat.dist (Q.pos i x) (Q.pos i y)) w ≤ p.length ∧
       p.support.toFinset ⊆ insert x (insert y (body i))
 
-namespace Geometry
-
-variable (Y : Geometry G Q Z P w) (A : Greedy.Packing Q grp h n gap sep)
-
-def inner (i : Fin h) : Finset V :=
-  univ.image (A.label i) ∪ univ.biUnion (fun j => Y.body (A.tile i j))
-
-theorem label_present (i j) : ∃ r, A.label i j ∈ Q.marks (A.tile i r) := by
-  cases j using Fin.cases with
-  | zero =>
-    let r : Fin n := ⟨0,Nat.zero_lt_of_lt (A.pick i 0).isLt⟩
-    have eq : (0 : Fin (n+1)) = r.castSucc := Fin.ext rfl
-    exact ⟨r,eq.symm ▸ A.enter i r⟩
-  | succ j => exact ⟨j,A.exit i j⟩
-
-theorem label_free (i j r) : A.label i j ∉ Y.body (A.tile i r) := by
-  obtain ⟨a,ha⟩ := label_present A i j
-  exact Y.no_mark _ (A.tile_mem i r) _ (A.tile_mem i a) _ ha
-
-theorem disjoint_bodies {i j : Fin h} {a b : Fin n} (ne : (i,a) ≠ (j,b)) :
-    Disjoint (Y.body (A.tile i a)) (Y.body (A.tile j b)) :=
-  Y.apart _ (A.tile_mem i a) _ (A.tile_mem j b) (A.tile_inj.ne ne)
-
-theorem apart_inner {i j} (ne : i ≠ j) : Disjoint (Y.inner A i) (Y.inner A j) := by
-  apply Finset.disjoint_left.mpr
-  intro v hv hw
-  rcases mem_union.mp hv with hv | hv <;> rcases mem_union.mp hw with hw | hw
-  · obtain ⟨a,_,h₁⟩ := mem_image.mp hv
-    obtain ⟨b,_,h₂⟩ := mem_image.mp hw
-    have eq : (i,a) = (j,b) := A.label_inj (h₁.trans h₂.symm)
-    exact ne (congrArg Prod.fst eq)
-  · obtain ⟨a,_,rfl⟩ := mem_image.mp hv
-    obtain ⟨b,_,hb⟩ := mem_biUnion.mp hw
-    obtain ⟨r,hr⟩ := label_present A i a
-    exact Y.no_mark _ (A.tile_mem j b) _ (A.tile_mem i r) _ hr hb
-  · obtain ⟨a,_,ha⟩ := mem_biUnion.mp hv
-    obtain ⟨b,_,rfl⟩ := mem_image.mp hw
-    obtain ⟨r,hr⟩ := label_present A j b
-    exact Y.no_mark _ (A.tile_mem i a) _ (A.tile_mem j r) _ hr ha
-  · obtain ⟨a,_,ha⟩ := mem_biUnion.mp hv
-    obtain ⟨b,_,hb⟩ := mem_biUnion.mp hw
-    have diff : (i,a) ≠ (j,b) := fun eq => ne (congrArg Prod.fst eq)
-    exact Finset.disjoint_left.mp (Y.disjoint_bodies A diff) ha hb
-
-theorem inner_free (i) : Disjoint (Y.inner A i) Z := by
-  apply Finset.disjoint_left.mpr
-  intro v hv
-  rcases mem_union.mp hv with hv | hv
-  · obtain ⟨j,_,rfl⟩ := mem_image.mp hv
-    obtain ⟨r,hr⟩ := label_present A i j
-    exact Y.outside _ (A.tile_mem i r) _ hr (mem_sdiff.mp (A.label_mem i j)).2
-  · obtain ⟨j,_,hj⟩ := mem_biUnion.mp hv
-    exact Finset.disjoint_left.mp (Y.free _ (A.tile_mem i j)) hj
-
-theorem inner_clean (i) : Disjoint (Y.inner A i) P := by
-  apply Finset.disjoint_left.mpr
-  intro v hv
-  rcases mem_union.mp hv with hv | hv
-  · obtain ⟨j,_,rfl⟩ := mem_image.mp hv
-    exact Finset.disjoint_left.mp Y.clean (mem_sdiff.mp (A.label_mem i j)).1
-  · obtain ⟨j,_,hj⟩ := mem_biUnion.mp hv
-    exact Finset.disjoint_left.mp (Y.safe _ (A.tile_mem i j)) hj
-
-theorem label_sub (i j) : A.label i j ∈ Y.inner A i :=
-  mem_union_left _ (mem_image_of_mem _ (mem_univ _))
-
-theorem body_sub (i j) : Y.body (A.tile i j) ⊆ Y.inner A i :=
-  fun _ hv => mem_union_right _ (mem_biUnion.mpr ⟨j,mem_univ _,hv⟩)
-
-/-- The basic long step between consecutive ordinary labels. -/
-theorem step (i j) :
-    ∃ q : G.Walk (A.label i j.castSucc) (A.label i j.succ), q.IsPath ∧
-      max sep w ≤ q.length ∧ q.support.toFinset ⊆
-        insert (A.label i j.castSucc) (insert (A.label i j.succ) (Y.body (A.tile i j))) := by
-  have ne : A.label i j.castSucc ≠ A.label i j.succ := by
-    intro eq
-    have h : (i,j.castSucc) = (i,j.succ) := A.label_inj eq
-    have := congrArg (fun z : Fin _ × Fin (n+1) => z.2.val) h
-    simp at this
-  obtain ⟨q,simple,long,sub⟩ := Y.walk _ (A.tile_mem i j)
-    _ (A.enter i j) _ (A.exit i j) ne
-  exact ⟨q,simple,(max_le_max (A.far i j) le_rfl).trans long,sub⟩
-
-end Geometry
 end LargeTransversals.Upper.Physical
 
 end
