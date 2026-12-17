@@ -3,7 +3,7 @@ module
 public import LPTLCT.Upper.Physical.Pruning
 public import LPTLCT.Upper.Closing.Triples
 public import LPTLCT.Upper.Closing.Repeated
-public import LPTLCT.Upper.Rail.ThreeContacts
+public import LPTLCT.Upper.Rail.Theorems
 
 @[expose] public section
 

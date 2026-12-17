@@ -2,7 +2,7 @@ module
 
 public import LPTLCT.Upper.Closing.Interface
 public import LPTLCT.Upper.Conclusion
-public import LPTLCT.Upper.Rails
+public import LPTLCT.Upper.Rail.Theorems
 
 @[expose] public section
 

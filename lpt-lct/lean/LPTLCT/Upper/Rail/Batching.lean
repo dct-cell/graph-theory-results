@@ -1,5 +1,6 @@
 module
 
+public import LPTLCT.Upper.Rail.Jumps
 public import LPTLCT.Upper.Rail.Intervals
 public import LPTLCT.Upper.Basic
 
@@ -304,109 +305,6 @@ theorem batches_detours {V I : Type} [DecidableEq V] [Fintype I]
     exact mem_union_right _ (mem_biUnion.mpr ⟨i, mem_univ _, hi⟩)
   obtain ⟨g, _, hg⟩ := mem_biUnion.mp h
   exact Batch.outer_allowed D r g hg
-
-end LargeTransversals.Upper.Rail
-
-end
-
-section
-
-/-!
-# Uniform parameters for grouping detours
-
-Use the same small positive power for the width of the batches and for
-the two-rail loss. We may take the binary depth to be linear in this
-width, since `t ≤ 2^t`. This avoids a separate logarithmic estimate and
-works for every positive ambient size.
--/
-
-namespace LargeTransversals.Upper.Rail
-
-open Real
-
-private theorem width_pow {δ : ℝ} {k N t : ℕ}
-    (hk : 1 ≤ δ * (k : ℝ)) (hN : 1 ≤ N) (ht : (N : ℝ)^δ ≤ t) :
-    N ≤ t^k := by
-  have h : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  have hp := (zero_le_one.trans h)
-  have bound : (N : ℝ) ≤ (t : ℝ)^k := by
-    calc
-      _ = (N : ℝ)^(1 : ℝ) := (rpow_one _).symm
-      _ ≤ (N : ℝ)^(δ * (k : ℝ)) := rpow_le_rpow_of_exponent_le h hk
-      _ = ((N : ℝ)^δ)^k := rpow_mul_natCast hp _ _
-      _ ≤ _ := pow_le_pow_left₀ (rpow_nonneg hp _) ht k
-  exact_mod_cast bound
-
-private theorem binary_depth {N t k : ℕ} (h : N ≤ t^k) :
-    N*3 ≤ 2^(2 + k*t) := by
-  calc
-    _ ≤ 2^2 * t^k := by rw [Nat.mul_comm N 3]; exact Nat.mul_le_mul (by decide) h
-    _ ≤ 2^2 * (2^t)^k := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left Nat.lt_two_pow_self.le _)
-    _ = _ := by rw [← pow_mul, ← pow_add, Nat.mul_comm t k]
-
-private theorem depth_loss {k t L : ℕ} (ht : 2 ≤ t) :
-    2 * (2 + k*t) * L * t^5 ≤ (2 * (2+k) * L) * t^6 := by
-  have bound : 2 + k*t ≤ (2+k)*t := by rw [Nat.add_mul]; omega
-  calc
-    _ ≤ 2 * ((2+k)*t) * L * t^5 :=
-      Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ bound))
-    _ = _ := by ring
-
-/-- The combined integer losses and the two-rail power loss together cost
-at most `K * N^ε`, where `K` depends only on `ε`. -/
-theorem levels (ε : ℝ) (hε : 0 < ε) :
-    ∃ δ K : ℝ, 0 < δ ∧ 0 < K ∧ Levels ε δ K := by
-  let δ := ε / 7
-  have hδ : 0 < δ := by unfold δ; positivity
-  obtain ⟨k, hk⟩ := exists_nat_gt (1 / δ)
-  have hkp : 0 < k := Nat.cast_pos.mp ((by positivity : (0 : ℝ) < 1 / δ).trans hk)
-  have hkδ : 1 ≤ δ * (k : ℝ) := by
-    rw [mul_comm]
-    exact ((div_lt_iff₀ hδ).mp hk).le
-  let L : ℕ := k + 1
-  let A : ℕ := 3^L + 1
-  let C : ℝ := (A : ℝ) + 2
-  let D : ℕ := 2 * (2 + k) * L
-  have hL : 2 ≤ L := by unfold L; omega
-  have hA : 2 ≤ A := by
-    have h : 0 < (3 : ℕ)^L := by positivity
-    unfold A
-    omega
-  have hD : 0 < D := by unfold D; positivity
-  have hC : 0 < C := by unfold C; positivity
-  refine ⟨δ, (D : ℝ) * C^6, hδ, by positivity, ?_⟩
-  intro N hN
-  let t := A + ⌈(N : ℝ)^δ⌉₊
-  have ht : 2 ≤ t := by unfold t; omega
-  have h1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  have hpow := one_le_rpow h1 hδ.le
-  have hpos := (zero_le_one.trans hpow)
-  have hlow : (N : ℝ)^δ ≤ t :=
-    (Nat.le_ceil _).trans (Nat.cast_le.mpr (Nat.le_add_left _ _))
-  have hhigh : (t : ℝ) ≤ C * (N : ℝ)^δ := by
-    unfold t C
-    rw [Nat.cast_add]
-    linarith [Nat.ceil_lt_add_one hpos, le_mul_of_one_le_right (Nat.cast_nonneg (α := ℝ) A) hpow]
-  have hwidth := width_pow hkδ hN hlow
-  refine ⟨t, L, 2+k*t, ht, hL, by omega, ?_, ?_, binary_depth hwidth, ?_⟩
-  · unfold t A
-    omega
-  · rw [show L = k+1 from rfl, pow_succ]
-    exact Nat.mul_le_mul_right _ hwidth
-  have hcost : ((2*(2+k*t)*L*t^5 : ℕ) : ℝ) ≤ (D : ℝ) * (t : ℝ)^6 := by
-    rw [← Nat.cast_pow, ← Nat.cast_mul]
-    exact Nat.cast_le.mpr (depth_loss ht)
-  have hp : ((N : ℝ)^δ)^6 * (N : ℝ)^δ = (N : ℝ)^ε := by
-    rw [← pow_succ, ← rpow_mul_natCast (zero_le_one.trans h1)]
-    congr 1
-    norm_num [δ]
-  calc
-    _ ≤ ((D : ℝ) * (t : ℝ)^6) * (N : ℝ)^δ := mul_le_mul_of_nonneg_right hcost hpos
-    _ ≤ ((D : ℝ) * (C * (N : ℝ)^δ)^6) * (N : ℝ)^δ :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-        (pow_le_pow_left₀ (Nat.cast_nonneg _) hhigh 6) (Nat.cast_nonneg _)) hpos
-    _ = (D : ℝ) * C^6 * (((N : ℝ)^δ)^6 * (N : ℝ)^δ) := by ring
-    _ = _ := by rw [hp]
 
 end LargeTransversals.Upper.Rail
 

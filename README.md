@@ -15,10 +15,20 @@ neither family has a common vertex.
 
 For every $\varepsilon>0$ and all sufficiently large $n$, every connected
 $n$-vertex graph has a set of fewer than $n^{1/3+\varepsilon}$ vertices
-meeting every longest path. In a two-connected graph the same set can
-meet every longest cycle as well. More generally, the upper bound holds
-for pairwise vertex-intersecting families of paths and cycles in which each
-path is longest between its own ends and every cycle is longest in the graph.
+meeting every longest path. In a two-connected graph a single set works
+for every pair of distinct ends and for every choice of an edge through
+which a cycle must be longest.
+
+Let $p$ be the maximum number of pairwise vertex-disjoint members of a
+family of paths longest between their ends and cycles longest through
+specified edges. For $n/p$ sufficiently large the transversal number is
+less than $p(n/p)^{1/3+\varepsilon}$. Connected bipartite examples require
+at least $c\,p\log(n/p)$ vertices even for the family of all longest cycles.
+
+The paper also proves two estimates for paths with prescribed ends.
+For instance, if a matching of $m\ge2$ edges joins two disjoint paths,
+a path between the ends of the first uses at least
+$m/(10^7\lceil\log_2 m\rceil^4)$ matching edges.
 
 The article and the Lean development prove the same main theorems. In the
 proof of the exit lemma the article discards all affected blocks at once

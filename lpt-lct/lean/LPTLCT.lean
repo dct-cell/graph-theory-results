@@ -1,8 +1,8 @@
 module
 
 public import LPTLCT.Extremal
-public import LPTLCT.Upper.Main
 public import LPTLCT.Upper.ContactCounts
+public import LPTLCT.Packing.Main
 
 @[expose] public section
 
@@ -29,6 +29,9 @@ Extremal.order_spec proves the exact-cardinality formulation for paths.
   transversal properties and extremal structures.
 * fixed_connectivity and Lower.simultaneous: the logarithmic consequences.
 * four_connected and no_connectivity_threshold: direct counterexamples.
+* every_pair_and_edge: a single transversal for all choices of ends and edges.
+* packing_bounds: upper and lower bounds depending on the packing number.
+* PolyRail.two_rails and PolyRail.three_contacts: finite ordered path estimates.
 -/
 
 open Filter Real Upper
@@ -220,3 +223,7 @@ end LargeTransversals
 #print axioms LargeTransversals.no_uniform_bound
 #print axioms LargeTransversals.unbounded
 #print axioms LargeTransversals.walk_upper
+#print axioms LargeTransversals.every_pair_and_edge
+#print axioms LargeTransversals.packing_bounds
+#print axioms PolyRail.two_rails
+#print axioms PolyRail.three_contacts
