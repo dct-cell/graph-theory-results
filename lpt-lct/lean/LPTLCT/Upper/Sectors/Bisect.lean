@@ -1,7 +1,6 @@
 module
 
 public import LPTLCT.Upper.Sectors.Sizes
-public import LPTLCT.Upper.Sectors.Fresh
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
@@ -164,50 +163,6 @@ theorem costs (supply : (k:ℝ)^(1-η ξ/1000) ≤ b) :
 
 end Budget
 end LargeTransversals.Upper.Cube.Bisect
-
-end
-
-end
-
-section
-
-noncomputable section
-
-/-!
-# Selecting the next physical rows
-
-The common terminal set is retained. After discarding the exceptional
-labels it is possible to reserve a further unit per row for its own base.
--/
-
-namespace LargeTransversals.Upper.Cube.Screen
-open Finset SimpleGraph Search
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {X : Finset V} {b : ArmParams} {z : Arms G F X 0 b}
-    {ξ : ℝ} {k M j : ℕ} {u : Generation z ξ k M j} {v : Slot.Ready u}
-    (a : Screen v)
-
-theorem pick_of_budget (pay : Bisect.Budget a.q a.front ξ k v.m z.d.length v.groupsSet.card)
-    (fam : Intersecting F) (supply : (k:ℝ)^(1-η ξ/1000) ≤ b.s)
-    (W : Terminal.Selection a.r.E (Fresh.target a.q) ξ k v.m)
-    (O : Terminal.Exterior a.r.O ξ k v.m) : Nonempty a.Pick := by
-  have sub := Bisect.candidates_sub a.r W O
-  obtain ⟨K,inside,size,limited,cost,volume,leave⟩ :=
-    a.r.prune_private fam W.W _ sub (pay.occupied a.r W O) (pay.costs a.r W O supply)
-      (pay.bulky a.r W O) (pay.rows a.r W O)
-  exact ⟨⟨W.W,K,W.keeps,inside.trans sub,size,limited,cost,volume,leave⟩⟩
-
-theorem pick (c : First.Context z ξ k M) (num : Number.Scale ξ k)
-    (mass : Bisect.MassScale ξ k)
-    (sep : a.q.Result (Fintype.card V) (bits k) a.front)
-    (cut : ∀ g, (a.cut g).card ≤ Private.Input.amount (Fintype.card V)
-      (mesh M z.d.length) v.labels.card v.fixed.card (Form.factor (bits k) 1))
-    (W : Terminal.Selection a.r.E (Fresh.target a.q) ξ k v.m)
-    (O : Terminal.Exterior a.r.O ξ k v.m) : Nonempty a.Pick :=
-  a.pick_of_budget (a.freshBudget c num mass sep cut) c.global.intersect c.supply W O
-
-end LargeTransversals.Upper.Cube.Screen
 
 end
 

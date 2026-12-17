@@ -2,6 +2,7 @@ module
 
 public import LPTLCT.Upper.Sectors.Bisect
 public import LPTLCT.Upper.Search.ForbidContact
+public import LPTLCT.Upper.Sectors.Arrange
 
 @[expose] public section
 
@@ -603,66 +604,6 @@ section
 
 noncomputable section
 
-/-! # The registered histories at a screened positive generation -/
-
-namespace LargeTransversals.Upper.Cube.Screen
-open Finset SimpleGraph Search
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {X : Finset V} {b : ArmParams} {z : Arms G F X 0 b}
-    {ξ : ℝ} {k M j : ℕ} {u : Generation z ξ k M j}
-    {v : Slot.Ready u} (a : Screen v)
-
-theorem input (c : First.Context z ξ k M) : Land.Input z v.fr a.q (allowance M z.d.length) where
-  cycle := rfl
-  roots := a.roots
-  reserved := Subset.rfl
-  free := by
-    intro i hi
-    apply (v.windows.free i (a.sub hi)).mono_left
-    intro w hw
-    obtain ⟨x,l,h,rfl⟩ := z.t.reverse.mem_span.mp hw
-    exact z.t.reverse.mem_span.mpr ⟨x,(Nat.le_succ _).trans l,h,rfl⟩
-  narrow _ hi := (v.windows.window c.standard (a.sub hi)).2.2.1
-  time _ hi := (v.windows.window c.standard (a.sub hi)).2.2.2
-
-def resources (c : First.Context z ξ k M) :
-    Land.Resources z (j+1) (allowance M z.d.length) v.fr a.r.E :=
-  Land.resources a.r (a.input c) v.ladder (Nat.succ_pos j)
-
-theorem land_group_of {y : ℕ} (hy : y ∈ Fresh.labels a.q) :
-    Fresh.group a.q y = v.group y := by
-  have h := ((Fresh.mem_labels a.r.valid).mp hy).1
-  change v.group (z.t.p.length - (z.t.reverse.p.length-y)) = _
-  rw [← Land.reverse_length z,Nat.sub_sub_self h]
-
-theorem land_group (y : ℕ) (hy : y ∈ Terminal.labels a.r.E) :
-    Fresh.group a.q y = v.group y := a.land_group_of (a.r.E_labels hy)
-
-theorem land_rows :
-    Land.Rows a.r.E (Fresh.target a.q) (Land.left a.q) z.t.p.length a.q.g := by
-  rw [← Land.reverse_length z]
-  exact Land.rows a.r
-
-theorem land_anchors :
-    ∀ B ∈ v.fr.anchors, ∀ y ∈ B.cuts, ∀ x ∈ Terminal.points a.r.E,
-      Fresh.target a.q x ≠ Fresh.target a.q y :=
-  Land.Input.anchors a.r v.pinned subset_union_right
-
-theorem land_points (c : First.Context z ξ k M) (y : ℕ) (hy : y ∈ Terminal.labels a.r.E) :
-    ((a.resources c).band y).points = Icc (Land.left a.q y) y :=
-  Land.band_points a.r.valid (a.r.E_labels hy)
-
-end LargeTransversals.Upper.Cube.Screen
-
-end
-
-end
-
-section
-
-noncomputable section
-
 /-! # Realizing the selected orientation of each gap -/
 
 namespace LargeTransversals.Upper.Cube.Land.Three
@@ -934,35 +875,6 @@ theorem noThree (R : Resources z j cap fr E)
     (fun b i => C.people_mem b (s i))
 
 end LargeTransversals.Upper.Cube.Land
-
-end
-
-end
-
-section
-
-noncomputable section
-
-/-! # Three-pair exclusion at the screened generation -/
-
-namespace LargeTransversals.Upper.Cube.Screen
-open Finset SimpleGraph Search
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {X : Finset V} {b : ArmParams} {z : Arms G F X 0 b}
-    {ξ : ℝ} {k M j : ℕ} {u : Generation z ξ k M j}
-    {v : Slot.Ready u} (a : Screen v)
-
-theorem land_noThree (c : First.Context z ξ k M) (depth : j+1 ≤ M) :
-    Land.NoThree a.r.E (Fresh.group a.q) (Fresh.target a.q)
-      (Land.left a.q) z.t.p.length a.q.g := by
-  have bound : mesh M z.d.length ≤ allowance M z.d.length :=
-    (Nat.le_add_right _ _).trans ((Nat.le_add_right _ _).trans c.cover)
-  exact Land.noThree (a.resources c) v.ladder (Nat.succ_pos j) depth
-    (c.thresholds.ret.charge_cap z c.standard) (c.positive.trans_le bound) bound
-    a.land_group (a.land_points c) (Fresh.target_mono _) v.pinned a.land_anchors
-
-end LargeTransversals.Upper.Cube.Screen
 
 end
 

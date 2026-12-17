@@ -1,8 +1,6 @@
 module
 
-public import LPTLCT.Upper.Sectors.Iteration
-public import LPTLCT.Upper.Closing.Advance
-public import LPTLCT.Upper.Initial
+public import LPTLCT.Upper.Quantitative.Power
 
 @[expose] public section
 
@@ -13,14 +11,13 @@ open scoped Sym2
 /-!
 # The upper bound
 
-Cube.noArms discharges the final inductive clause using the physical
-endgame. The exponent applies to any pairwise intersecting family whose
+The power bound follows from the estimate with a fixed logarithmic loss. The exponent applies to any pairwise intersecting family whose
 paths are longest between their own ends and whose cycles are longest in G.
 -/
 
 theorem intersecting_upper (ε : ℝ) (pos : 0 < ε) :
     Exponent (1/3 + ε) :=
-  Cube.exponent_of_iteration (Cube.noArms Cube.endgame) ε pos
+  Poly.direct_power ε pos
 
 theorem longest_upper (ε : ℝ) (pos : 0 < ε) :
     ∃ N : ℕ, ∀ {V : Type} [DecidableEq V] [Fintype V],

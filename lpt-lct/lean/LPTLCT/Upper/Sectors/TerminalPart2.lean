@@ -1,6 +1,9 @@
 module
 
 public import LPTLCT.Upper.Sectors.BisectPart2
+public import LPTLCT.Upper.Sectors.Slot
+public import LPTLCT.Upper.Sectors.LandingPart1
+public import LPTLCT.Upper.Sectors.Ladder
 
 @[expose] public section
 

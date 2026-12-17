@@ -1,6 +1,6 @@
 module
 
-public import LPTLCT.Upper.Sectors.StagePart2
+public import LPTLCT.Upper.Sectors.SizesPart1
 public import Mathlib.Data.Fintype.EquivFin
 public import Mathlib.Data.Finset.Powerset
 
@@ -237,53 +237,6 @@ theorem stops : ((Fresh.stop q front).card:ℝ) ≤ m*(k:ℝ)^(1-ξ/10) :=
 
 end Budget
 end LargeTransversals.Upper.Cube.Bisect
-
-end
-
-end
-
-section
-
-noncomputable section
-
-/-! # Numerical budget of the actual positive generation -/
-
-namespace LargeTransversals.Upper.Cube.Screen
-open Finset SimpleGraph Search
-
-variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
-    {F : Set (Finset V)} {X : Finset V} {b : ArmParams} {z : Arms G F X 0 b}
-    {ξ : ℝ} {k M j : ℕ} {u : Generation z ξ k M j} {v : Slot.Ready u}
-    (a : Screen v)
-
-theorem freshBudget (c : First.Context z ξ k M) (num : Number.Scale ξ k)
-    (mass : Bisect.MassScale ξ k)
-    (sep : a.q.Result (Fintype.card V) (bits k) a.front)
-    (cut : ∀ g, (a.cut g).card ≤ Private.Input.amount (Fintype.card V)
-      (mesh M z.d.length) v.labels.card v.fixed.card (Form.factor (bits k) 1)) :
-    Bisect.Budget a.q a.front ξ k v.m z.d.length v.groupsSet.card where
-  scale := num
-  logarithm := mass
-  layer := v.size
-  mesh := by
-    have data := v.windows.mesh_input c.thresholds.ret num c.standard c.global
-    change Number.Mesh ξ k (Fintype.card V) z.d.length (mesh M z.d.length) v.labels.card at data
-    rw [v.label_count] at data
-    exact data
-  many := by
-    obtain ⟨i,hi⟩ := a.r.inhabited
-    exact card_pos.mpr ⟨_,a.groups (mem_image_of_mem _ hi)⟩
-  groups := card_le_card a.groups
-  kept := a.enough
-  fixed := v.fixed_card.trans (Nat.mul_le_mul_right _ (show 4 ≤ 10 by decide))
-  wall := v.budget.size
-  privateCuts g _ := by
-    have h := cut g
-    rw [v.label_count] at h
-    exact h
-  jointCut := sep.small
-
-end LargeTransversals.Upper.Cube.Screen
 
 end
 

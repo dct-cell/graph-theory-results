@@ -1,8 +1,7 @@
 module
 
-public import LPTLCT.Extremal
 public import LPTLCT.Upper.ContactCounts
-public import LPTLCT.Packing.Main
+public import LPTLCT.Upper.Quantitative.Main
 
 @[expose] public section
 
@@ -18,6 +17,14 @@ Extremal.order_spec proves the exact-cardinality formulation for paths.
 
 ## Main entry points
 
+* OriginalQuestion.answer: the least positive sizes for paths and cycles.
+
+* polylog_bounds: the logarithmic lower bound and the cube-root upper
+  bound up to a fixed power of the logarithm.
+* polylog_common: one set for longest paths and longest cycles.
+* polylog_every_pair_and_edge: all choices of ends and prescribed edges.
+* polylog_packing: families with a variable packing number.
+* polylog_intersecting: the general intersecting family theorem.
 * no_uniform_bound: the original question, using simple walks and their lengths.
 * unbounded: prescribed connectivity and avoidance of any vertex set within budget.
 * bounds: both extremal functions on every sufficiently large order.
@@ -209,6 +216,107 @@ theorem walk_upper (ε : ℝ) (pos : 0 < ε) :
 end
 end LargeTransversals
 
+/-!
+# The original least-positive-integer formulation
+
+Both definitions below use only ordinary
+walks, cardinalities and vertex deletion. In particular the size must be
+exact in every graph, and maximality ranges over all choices of ends.
+-/
+
+open SimpleGraph Filter Finset
+
+namespace LargeTransversals.OriginalQuestion
+
+def ForPaths (n t : ℕ) : Prop :=
+  ∀ G : SimpleGraph (Fin n), G.Connected → ∃ S : Finset (Fin n), S.card = t ∧
+    ∀ (x y : Fin n) (p : G.Walk x y), p.IsPath →
+      (∀ (a b : Fin n) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) →
+      ∃ v ∈ S, v ∈ p.support
+
+def ForCycles (n t : ℕ) : Prop :=
+  ∀ G : SimpleGraph (Fin n), G.Connected → 3 ≤ n →
+    (∀ D : Finset (Fin n), D.card < 2 → (G.induce {v | v ∉ D}).Connected) →
+    ∃ S : Finset (Fin n), S.card = t ∧
+      ∀ (x : Fin n) (p : G.Walk x x), p.IsCycle →
+        (∀ (a : Fin n) (q : G.Walk a a), q.IsCycle → q.length ≤ p.length) →
+        ∃ v ∈ S, v ∈ p.support
+
+def LeastPositive (A : ℕ → Prop) (k : ℕ) : Prop :=
+  1 ≤ k ∧ A k ∧ ∀ t, 1 ≤ t → A t → k ≤ t
+
+open LargeTransversals LargeTransversals.Upper
+
+theorem paths_iff {n t : ℕ} : ForPaths n t ↔ Extremal.Uniform n t := by
+  constructor
+  · intro h G con
+    obtain ⟨S,hs,hit⟩ := h G con
+    refine ⟨S,hs,?_⟩
+    intro r hr
+    obtain ⟨x,y,p,hp,rfl⟩ := hr.1
+    obtain ⟨v,hv,mem⟩ := hit x y p hp ((longestPath_iff hp).2 hr).2
+    exact ⟨v,hv,List.mem_toFinset.mpr mem⟩
+  · intro h G con
+    obtain ⟨S,hs,hit⟩ := h G con
+    refine ⟨S,hs,?_⟩
+    intro x y p hp best
+    obtain ⟨v,hv,mem⟩ := hit (Route.read p) ((longestPath_iff hp).1 ⟨hp,best⟩)
+    exact ⟨v,hv,List.mem_toFinset.mp mem⟩
+
+theorem path_size {n : ℕ} (hn : 1 ≤ n) :
+    LeastPositive (ForPaths n) (Extremal.P n) := by
+  obtain ⟨hp,_,h,hmin⟩ := Extremal.order_spec hn
+  exact ⟨hp,paths_iff.mpr h,fun t ht good => hmin t ht (paths_iff.mp good)⟩
+
+theorem cycle_size {n : ℕ} (pos : 1 ≤ Extremal.C n) :
+    LeastPositive (ForCycles n) (Extremal.C n) := by
+  have nonempty {G : SimpleGraph (Fin n)} (two : TwoConnected G) : ∅ ∉ LongCycles G :=
+    fun empty => (longestBoth_intersecting two).empty_notMem (Or.inr empty)
+  have small : Extremal.C n ≤ n := by
+    apply Extremal.c_le
+    intro G h
+    exact (τ_le_univ (nonempty h)).trans_eq (Fintype.card_fin n)
+  refine ⟨pos,?_,?_⟩
+  · intro G con hn delete
+    have two : TwoConnected G := ⟨con,by simpa using hn,delete⟩
+    obtain ⟨X,hit,card,_⟩ := τ_minimum (nonempty two)
+    have sub : X.card ≤ Extremal.C n := card.trans_le (Extremal.cycles_le two)
+    obtain ⟨S,xs,_,size⟩ := exists_subsuperset_card_eq (subset_univ X) sub
+      (by simpa using small)
+    refine ⟨S,size,?_⟩
+    intro x p hp best
+    have h := hit _ ⟨Route.read p,(longestCycle_iff hp).1 ⟨hp,best⟩,rfl⟩
+    obtain ⟨v,hv⟩ := card_pos.mp h
+    exact ⟨v,xs (mem_inter.mp hv).1,List.mem_toFinset.mp (mem_inter.mp hv).2⟩
+  · intro t _ ht
+    apply Extremal.c_le
+    intro G two
+    obtain ⟨S,hs,hit⟩ := ht G two.1 (by simpa using two.2.1) two.2.2
+    refine (τ_le (F:=LongCycles G) (X:=S) ?_).trans_eq hs
+    rintro _ ⟨r,hr,rfl⟩
+    obtain ⟨x,p,hp,rfl⟩ := hr.1
+    obtain ⟨v,hv,mem⟩ := hit x p hp ((longestCycle_iff hp).2 hr).2
+    exact card_pos.mpr ⟨v,mem_inter.mpr ⟨hv,List.mem_toFinset.mpr mem⟩⟩
+
+/-- The two least positive sizes in the original question, with a
+logarithmic lower bound and the polynomial upper bound up to logarithms. -/
+theorem answer :
+    ∃ c : ℝ, 0 < c ∧ ∃ b : ℕ, 0 < b ∧ ∀ᶠ n : ℕ in atTop,
+      ∃ t s : ℕ, LeastPositive (ForPaths n) t ∧ LeastPositive (ForCycles n) s ∧
+      c * Real.log n ≤ min (t:ℝ) (s:ℝ) ∧
+      max (t:ℝ) (s:ℝ) ≤ (n:ℝ)^(1/3:ℝ) * (Real.log n)^b := by
+  obtain ⟨c,hc,b,hb,up⟩ := polylog_bounds
+  refine ⟨c,hc,b,hb,?_⟩
+  filter_upwards [up,eventually_ge_atTop 2] with n both hn
+  have hlog : 0 < Real.log (n:ℝ) := Real.log_pos (by exact_mod_cast hn)
+  have realpos : 0 < (Extremal.C n:ℝ) :=
+    lt_of_lt_of_le (mul_pos hc hlog) (both.1.trans (min_le_right _ _))
+  have pos : 0 < Extremal.C n := by exact_mod_cast realpos
+  exact ⟨_,_,path_size (by omega),cycle_size pos,both⟩
+
+end LargeTransversals.OriginalQuestion
+
+#print axioms LargeTransversals.OriginalQuestion.answer
 #print axioms LargeTransversals.bounds
 #print axioms LargeTransversals.common_upper
 #print axioms LargeTransversals.fixed_connectivity
@@ -227,3 +335,9 @@ end LargeTransversals
 #print axioms LargeTransversals.packing_bounds
 #print axioms PolyRail.two_rails
 #print axioms PolyRail.three_contacts
+#print axioms LargeTransversals.polylog_bounds
+#print axioms LargeTransversals.polylog_common
+#print axioms LargeTransversals.polylog_every_pair_and_edge
+#print axioms LargeTransversals.polylog_packing
+#print axioms LargeTransversals.polylog_intersecting
+#print axioms LargeTransversals.Upper.Poly.upper
