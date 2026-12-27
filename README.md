@@ -1,3 +1,8 @@
+This repository contains two projects.
+
+- [Transversal numbers of longest paths and cycles](#transversal-numbers-of-longest-paths-and-cycles)
+- [Counterexamples to the Erdős–Hajnal conjecture](#counterexamples-to-the-erdőshajnal-conjecture)
+
 # Transversal numbers of longest paths and cycles
 
 [Paper (PDF)](lpt-lct/lptlct.pdf) · [Lean 4 project](lpt-lct/lean/) · [Original question](lpt-lct/lean/LPTLCT.lean) · [Verification guide](lpt-lct/lean/README.md)
@@ -50,3 +55,26 @@ The verifier builds from the pinned dependencies, checks the axiom set
 and replays exported proofs with Lean's kernel. See the
 [theorem index](lpt-lct/lean/README.md#guide-to-the-paper) for individual
 statements and their proof files.
+
+# Counterexamples to the Erdős–Hajnal conjecture
+
+[Lean 4 project and guide](erdos-hajnal/lean/) · [Statements](erdos-hajnal/lean/ErdosHajnal.lean)
+
+The Erdős–Hajnal conjecture ([Erdős problem 61](https://www.erdosproblems.com/61))
+says that for every graph $H$ there is $\varepsilon>0$ such that every
+$n$-vertex graph with no induced copy of $H$ has a clique or an independent
+set of size at least $n^\varepsilon$. The conjecture is false. The Lean
+project proves that it fails for every cycle of length at least six, for the
+tree $S_{2,2,2}$ obtained from $K_{1,3}$ by subdividing each edge once, and
+for every graph on which three tokens can be rotated.
+
+The last class includes all cycles of length at least seven. For every
+sufficiently large $n$ there is one $n$-vertex graph $G$ that contains no
+graph of this class as an induced subgraph and satisfies
+
+$$
+\max\lbrace\omega(G),\alpha(G)\rbrace<\exp\bigl((\log n)^{99/100}\bigr).
+$$
+
+The [guide](erdos-hajnal/lean/README.md) gives the definitions, compares the
+code with the paper and explains how to check the proofs. The PDF of the paper will be added.
