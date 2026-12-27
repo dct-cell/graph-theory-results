@@ -1,6 +1,6 @@
 name = "ErdosHajnal"
 version = "1.0.0"
-defaultTargets = ["ErdosHajnal"]
+defaultTargets = ["ErdosHajnal", "SixCycle"]
 
 [[require]]
 name = "mathlib"
@@ -10,4 +10,8 @@ rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 
 [[lean_lib]]
 name = "ErdosHajnal"
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "SixCycle"
 moreLeanArgs = ["-DwarningAsError=true"]

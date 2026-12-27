@@ -1,7 +1,8 @@
 import ErdosHajnal
+import SixCycle
 import Lean.Util.CollectAxioms
 
-/-! Lists the axioms used by the results of the paper and checks every theorem of the project.
+/-! Lists the axioms used by the main results and checks every theorem of the project.
 Run with `lake env lean Audit.lean`. -/
 
 #print axioms ErdosHajnal.theorem_1_2
@@ -18,6 +19,9 @@ Run with `lake env lean Audit.lean`. -/
 #print axioms ErdosHajnal.proposition_4_1
 #print axioms ErdosHajnal.lemma_4_2
 #print axioms ErdosHajnal.lemma_4_3
+#print axioms SixCycle.no_long_cycle
+#print axioms SixCycle.conjecture_fails
+#print axioms SixCycle.not_admitsRotation
 
 open Lean in
 set_option maxHeartbeats 0 in
@@ -28,7 +32,7 @@ run_cmd do
   for (n, info) in env.constants.toList do
     let some i := env.getModuleIdxFor? n | continue
     let source := env.header.moduleNames[i.toNat]!
-    unless (`ErdosHajnal).isPrefixOf source do continue
+    unless (`ErdosHajnal).isPrefixOf source || (`SixCycle).isPrefixOf source do continue
     if let .axiomInfo _ := info then throwError m!"Local axiom {n}"
     if let .thmInfo _ := info then
       count := count + 1

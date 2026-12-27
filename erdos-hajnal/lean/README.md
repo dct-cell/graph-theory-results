@@ -1,6 +1,6 @@
 # Counterexamples to the Erdős–Hajnal conjecture
 
-[Theorem 1.2](ErdosHajnal/MainTheorem.lean) · [Corollaries](ErdosHajnal.lean)
+[Theorem 1.2](ErdosHajnal/MainTheorem.lean) · [Corollaries](ErdosHajnal.lean) · [The six-cycle](#the-six-cycle)
 
 This is a Lean 4 formalization of the results of the paper
 *Counterexamples to the Erdős–Hajnal conjecture*. The paper has not been peer
@@ -60,6 +60,43 @@ orders are multiplied, whereas the paper takes the better one.
 | Lemma 4.2 | [Assignment](ErdosHajnal/Assignment.lean) | `lemma_4_2` |
 | Lemma 4.3 | [Restriction](ErdosHajnal/Restriction.lean) | `lemma_4_3` |
 | Section 4.4 | [TwoOrders](ErdosHajnal/TwoOrders.lean), [Degree](ErdosHajnal/Degree.lean) | `degree_estimate` |
+
+## The six-cycle
+
+The cycle $C_6$ admits no rotation, so Theorem 1.2 does not apply to it, but
+the conjecture is false for $C_6$ as well. This result is not part of the
+paper, and its proof uses a different construction.
+
+**Theorem.** For every $\varepsilon>0$ there is a constant $K$ such that for
+every sufficiently large $n$ there is an $n$-vertex graph $G$ with
+
+$$
+\alpha(G)\le K\qquad\text{and}\qquad\omega(G)<n^{\varepsilon}
+$$
+
+that has no induced cycle of length at least six.
+
+The statements are in [SixCycle.lean](SixCycle.lean), in the namespace
+`SixCycle`.
+
+| Statement | Declaration |
+| --- | --- |
+| The theorem above | `no_long_cycle` |
+| Conjecture 1.1 fails for $C_6$ | `conjecture_fails` |
+| $C_6$ admits no rotation | `not_admitsRotation` |
+
+The vertices of the complement of $G$ are words. Their positions are divided
+into rows, and the rows into smaller and smaller blocks. An edge is labelled
+by the rows and blocks on which its two words agree.
+
+| Step | Files in [SixCycle](SixCycle/) |
+| --- | --- |
+| Three rules for the labels exclude long induced cycles in $G$ | [Labels](SixCycle/Labels.lean) |
+| Definition of the graph | [Blocks](SixCycle/Blocks.lean), [Graph](SixCycle/Graph.lean) |
+| The labels satisfy the rules, and $\alpha(G)$ is bounded | [Distances](SixCycle/Distances.lean), [Rules](SixCycle/Rules.lean), [Verification](SixCycle/Verification.lean) |
+| Existence of the objects used in the definition | [ColouredGraph](SixCycle/ColouredGraph.lean), [AllowedPairs](SixCycle/AllowedPairs.lean), [Lists](SixCycle/Lists.lean), [Decoder](SixCycle/Decoder.lean) |
+| Every large set of words has a vertex of high degree | [Entropy](SixCycle/Entropy.lean), [Rows](SixCycle/Rows.lean), [SpareBlocks](SixCycle/SpareBlocks.lean), [Families](SixCycle/Families.lean), [Hits](SixCycle/Hits.lean), [Deletion](SixCycle/Deletion.lean), [Degree](SixCycle/Degree.lean) |
+| Choice of the parameters, random subset, conclusion | [Parameters](SixCycle/Parameters.lean), [Alphabet](SixCycle/Alphabet.lean), [Sampling](SixCycle/Sampling.lean), [Main](SixCycle/Main.lean) |
 
 ## Build
 
