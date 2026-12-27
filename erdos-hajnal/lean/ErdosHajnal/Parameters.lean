@@ -233,8 +233,8 @@ theorem union_lt (ha : Large a) {g i n k : ℕ} (hg : g ≤ 2 ^ (3 * dim a)) (hi
       q a ^ (B a * a ^ 36) := by
   have hd := dim_pos ha.pos
   have hq := q_pos ha.pos
-  obtain ⟨E, hE⟩ : ∃ E, E = 3 * dim a + (B a * dim a ^ 9 + (40 * a ^ 92 * dim a * B a + dim a ^ 9 * B a)) :=
-    ⟨_, rfl⟩
+  obtain ⟨E, hE⟩ : ∃ E, E = 3 * dim a +
+      (B a * dim a ^ 9 + (40 * a ^ 92 * dim a * B a + dim a ^ 9 * B a)) := ⟨_, rfl⟩
   have h1 : g * (((2 ^ q a) ^ n) ^ i * ((len a ^ dim a) ^ B a * (2 ^ i) ^ B a)) ≤ 2 ^ E := by
     rw [hE, pow_add, pow_add, pow_add]
     refine Nat.mul_le_mul hg (Nat.mul_le_mul ?_ (Nat.mul_le_mul ?_ ?_))
@@ -264,7 +264,8 @@ theorem union_lt (ha : Large a) {g i n k : ℕ} (hg : g ≤ 2 ^ (3 * dim a)) (hi
         _ ≤ _ := Nat.pow_le_pow_right ha1 (by norm_num)
     have e3 : E ≤ 8005 * a ^ 100 * B a := by
       calc
-        E ≤ 3 * (a ^ 100 * B a) + (B a * a ^ 100 + (40 * a ^ 92 * dim a * B a + a ^ 100 * B a)) := by
+        E ≤ 3 * (a ^ 100 * B a) +
+            (B a * a ^ 100 + (40 * a ^ 92 * dim a * B a + a ^ 100 * B a)) := by
           rw [hE]; gcongr
         _ = _ := by unfold dim; ring
     calc

@@ -127,9 +127,11 @@ theorem proposition_4_1 (ha : Large a) (c : Choice a) (W : Finset (Word (dim a) 
     obtain ⟨h1, h2⟩ := mem_powersetCard.1 hJ
     rw [card_union_of_disjoint (disjoint_left.2 fun i hi hi' => mem_compl.1 (h1 hi') hi), h2]
   have hloss : 4 * #(W₀ \ W₁) ≤ #W₀ := by
-    have h11 : len a ^ 11 ≤ #W := (Nat.pow_le_pow_right hm (by have := ha.le (n := 11); omega)).trans hW
+    have h11 : len a ^ 11 ≤ #W :=
+      (Nat.pow_le_pow_right hm (by have := ha.le (n := 11); omega)).trans hW
     -- the vertices outside the neighbourhood of one representative
-    have hone : ∀ J, ∀ r ∈ R J, len a ^ 11 * #(W₀.filter fun y => ¬ (G₀ a c.f).Adj r y) ≤ 2 * #W := by
+    have hone : ∀ J, ∀ r ∈ R J,
+        len a ^ 11 * #(W₀.filter fun y => ¬ (G₀ a c.f).Adj r y) ≤ 2 * #W := by
       intro J r hr
       have h1 : W₀.filter (fun y => ¬ (G₀ a c.f).Adj r y) ⊆
           insert r (W.filter fun y => y ≠ r ∧ ¬ (G₀ a c.f).Adj r y) := by

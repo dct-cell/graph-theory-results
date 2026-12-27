@@ -118,7 +118,8 @@ theorem choose_mul_pow_le {N n s : ℕ} (hs : s ≤ n) (hn : n ≤ N) :
     rw [hM, hl] at h
     have e := Nat.add_one_mul_choose_eq M l
     have h3 : (l + 1) * N ≤ n * (M + 1) := by
-      rw [show l + 1 = n - s from hl.symm, show M + 1 = N - s from hM.symm, Nat.sub_mul, Nat.mul_sub]
+      rw [show l + 1 = n - s from hl.symm, show M + 1 = N - s from hM.symm, Nat.sub_mul,
+        Nat.mul_sub]
       have := Nat.mul_le_mul_left s hn
       rw [Nat.mul_comm n s]
       omega

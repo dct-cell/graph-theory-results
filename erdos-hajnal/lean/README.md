@@ -1,6 +1,6 @@
 # Counterexamples to the Erdős–Hajnal conjecture
 
-[Statements](ErdosHajnal.lean) · [Proof of Theorem 1.2](LongHoles/Main.lean)
+[Theorem 1.2](ErdosHajnal/MainTheorem.lean) · [Corollaries](ErdosHajnal.lean)
 
 This is a Lean 4 formalization of the results of the paper
 *Counterexamples to the Erdős–Hajnal conjecture*. The paper has not been peer
@@ -23,17 +23,16 @@ that has no induced copy of any graph $H$ which admits a rotation.
 
 ## Statements
 
-All names are relative to `ErdosHajnal`, see
-[ErdosHajnal.lean](ErdosHajnal.lean).
+All names are relative to the namespace `ErdosHajnal`.
 
-| Result | Declaration |
-| --- | --- |
-| Conjecture 1.1 is false | `conjecture_1_1_false` |
-| Theorem 1.2 | `theorem_1_2` |
-| Conjecture 1.1 fails for $H$ and $\overline H$ if $H$ admits a rotation | `rotation_fails`, `rotation_fails_compl` |
-| Corollary 1.3, cycles of length at least seven | `corollary_1_3_cycles` |
-| Corollary 1.3, trees that contain the subdivision of $K_{1,4}$ | `corollary_1_3_trees` |
-| No polynomial bound for the chromatic number | `no_polynomial_bound` |
+| Paper | File | Declaration |
+| --- | --- | --- |
+| Theorem 1.2 | [MainTheorem](ErdosHajnal/MainTheorem.lean) | `theorem_1_2` |
+| Conjecture 1.1 is false | [ErdosHajnal](ErdosHajnal.lean) | `conjecture_1_1_false` |
+| It fails for $H$ and $\overline H$ if $H$ admits a rotation | [ErdosHajnal](ErdosHajnal.lean) | `rotation_fails`, `rotation_fails_compl` |
+| Corollary 1.3, cycles of length at least seven | [ErdosHajnal](ErdosHajnal.lean) | `corollary_1_3_cycles` |
+| Corollary 1.3, trees containing the subdivision of $K_{1,4}$ | [ErdosHajnal](ErdosHajnal.lean) | `corollary_1_3_trees` |
+| No polynomial bound for the chromatic number | [Colouring](ErdosHajnal/Colouring.lean) | `no_polynomial_bound` |
 
 That almost every tree contains the subdivision of $K_{1,4}$ is a theorem
 from the literature. It is not formalized here.
@@ -42,13 +41,14 @@ from the literature. It is not formalized here.
 an induced copy of $H$ in $G$. `∀ᶠ n in atTop` means for all sufficiently
 large $n$.
 
-## The proof, following the paper
+## Proof
 
 The files in [ErdosHajnal](ErdosHajnal/) follow the paper section by section.
 
 | Paper | File | Declaration |
 | --- | --- | --- |
 | Tokens and rotations | [Rotation](ErdosHajnal/Rotation.lean) | `AdmitsRotation` |
+| Figure 1 | [Examples](ErdosHajnal/Examples.lean) | `cycle_admitsRotation`, `subdividedStar_admitsRotation` |
 | Proposition 2.1 | [Criterion](ErdosHajnal/Criterion.lean) | `proposition_2_1` |
 | Construction 3.1, Lemma 3.2 | [Construction](ErdosHajnal/Construction.lean) | `G₀`, `G₁`, `lemma_3_2` |
 | Proposition 3.3 | [Degree](ErdosHajnal/Degree.lean) | `proposition_3_3` |
@@ -58,11 +58,6 @@ The files in [ErdosHajnal](ErdosHajnal/) follow the paper section by section.
 | Lemma 4.2 | [Assignment](ErdosHajnal/Assignment.lean) | `lemma_4_2` |
 | Lemma 4.3 | [Restriction](ErdosHajnal/Restriction.lean) | `lemma_4_3` |
 | Section 4.4 | [TwoOrders](ErdosHajnal/TwoOrders.lean), [Degree](ErdosHajnal/Degree.lean) | `degree_estimate` |
-
-**In progress.** The last step, the deduction of Theorem 1.2 from
-Proposition 3.3 and Lemma 3.4, is still being added to these files. Until
-then `theorem_1_2` is proved in [LongHoles](LongHoles/) with a variant of the
-construction.
 
 ## Build
 

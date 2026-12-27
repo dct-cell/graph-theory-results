@@ -1,9 +1,7 @@
 import ErdosHajnal
-import ErdosHajnal.Cliques
-import ErdosHajnal.Degree
 import Lean.Util.CollectAxioms
 
-/-! Lists the axioms used by the main results and checks every theorem of the project.
+/-! Lists the axioms used by the results of the paper and checks every theorem of the project.
 Run with `lake env lean Audit.lean`. -/
 
 #print axioms ErdosHajnal.theorem_1_2
@@ -13,6 +11,13 @@ Run with `lake env lean Audit.lean`. -/
 #print axioms ErdosHajnal.corollary_1_3_cycles
 #print axioms ErdosHajnal.corollary_1_3_trees
 #print axioms ErdosHajnal.no_polynomial_bound
+#print axioms ErdosHajnal.proposition_2_1
+#print axioms ErdosHajnal.lemma_3_2
+#print axioms ErdosHajnal.proposition_3_3
+#print axioms ErdosHajnal.lemma_3_4
+#print axioms ErdosHajnal.proposition_4_1
+#print axioms ErdosHajnal.lemma_4_2
+#print axioms ErdosHajnal.lemma_4_3
 
 open Lean in
 set_option maxHeartbeats 0 in
@@ -23,7 +28,7 @@ run_cmd do
   for (n, info) in env.constants.toList do
     let some i := env.getModuleIdxFor? n | continue
     let source := env.header.moduleNames[i.toNat]!
-    unless [`ErdosHajnal, `LongHoles].any (·.isPrefixOf source) do continue
+    unless (`ErdosHajnal).isPrefixOf source do continue
     if let .axiomInfo _ := info then throwError m!"Local axiom {n}"
     if let .thmInfo _ := info then
       count := count + 1

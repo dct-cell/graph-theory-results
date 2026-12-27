@@ -116,7 +116,8 @@ theorem card_bad_le {I A : Finset (Fin d)} (hIA : Disjoint I A) (θ s c : ℕ)
     have hprod : ∀ x : ℕ, ∏ S : Finset (Fin d), (if S ∈ 𝒮 then x else c) =
         x ^ #𝒥 * c ^ #(univ \ 𝒮) := by
       intro x
-      rw [prod_ite, prod_const, prod_const, filter_mem_eq_inter, univ_inter, hcard𝒮, ← sdiff_eq_filter]
+      rw [prod_ite, prod_const, prod_const, filter_mem_eq_inter, univ_inter, hcard𝒮,
+        ← sdiff_eq_filter]
     have h1 : ∑ K ∈ choices d, ∏ S, w S (K S) = ∏ S, ∑ k ∈ options S, w S k :=
       (prod_univ_sum options w).symm
     refine Nat.eq_of_mul_eq_mul_right (Nat.pow_pos hc0 (n := #(univ \ 𝒮))) ?_

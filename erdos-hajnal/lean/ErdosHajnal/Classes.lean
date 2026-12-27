@@ -85,7 +85,8 @@ theorem normSq_mem (u v : ↥(box a)) :
     0 ≤ normSq (u + v : Fin (dim a ^ 9) → ℤ) ∧
       normSq (u + v : Fin (dim a ^ 9) → ℤ) ≤ ((4 * dim a ^ 19 : ℕ) : ℤ) := by
   refine ⟨sum_nonneg fun i _ => sq_nonneg _, ?_⟩
-  have h : ∀ i ∈ (univ : Finset (Fin (dim a ^ 9))), ((u.1 + v.1) i) ^ 2 ≤ (2 * (dim a : ℤ) ^ 5) ^ 2 := by
+  have h : ∀ i ∈ (univ : Finset (Fin (dim a ^ 9))),
+      ((u.1 + v.1) i) ^ 2 ≤ (2 * (dim a : ℤ) ^ 5) ^ 2 := by
     intro i _
     have h1 := mem_Icc.1 (Fintype.mem_piFinset.1 u.2 i)
     have h2 := mem_Icc.1 (Fintype.mem_piFinset.1 v.2 i)

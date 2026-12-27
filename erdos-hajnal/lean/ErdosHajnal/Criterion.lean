@@ -67,42 +67,19 @@ theorem Free.symm {x y : ↥V} (h : Free G x y) : Free G y x :=
 
 /-- A slide from `u` to `u'` does not change the relation between `S(u, v)` and `S(v, w)`. -/
 theorem slide_relation (h1 : CondOne G) (h2 : CondTwo G f) {u u' v w : ↥V} (hu : G.Adj u u')
-    (uv : Free G u v) (uw : Free G u w) (vw : Free G v w) (uv' : Free G u' v) (uw' : Free G u' w) :
-    (agree u.1 v.1 ⊂ agree v.1 w.1 → agree u'.1 v.1 ⊂ agree v.1 w.1) ∧
+    (uv : Free G u v) (vw : Free G v w) (uv' : Free G u' v) (uw' : Free G u' w) :
+    (agree u.1 v.1 < agree v.1 w.1 → agree u'.1 v.1 < agree v.1 w.1) ∧
     (agree u.1 v.1 = agree v.1 w.1 → agree u'.1 v.1 = agree v.1 w.1) ∧
-    (agree v.1 w.1 ⊂ agree u.1 v.1 → agree v.1 w.1 ⊂ agree u'.1 v.1) := by
-  have a := h1 u v w uv.1 uw.1 vw.1 uv.2 uw.2 vw.2
-  have b := h1 u' v w uv'.1 uw'.1 vw.1 uv'.2 uw'.2 vw.2
-  obtain ⟨c1, c2, -⟩ := h2 u u' v hu uv.2 uv'.2
-  unfold Ordered at a b
-  have ha : agree u.1 v.1 ≤ agree v.1 w.1 ∨ agree v.1 w.1 ≤ agree u.1 v.1 := by
-    rcases a with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
-    · exact Or.inl (h ▸ h')
-    · exact Or.inl h.le
-    · exact Or.inr h'
+    (agree v.1 w.1 < agree u.1 v.1 → agree v.1 w.1 < agree u'.1 v.1) := by
+  have c1 : ¬ agree u.1 v.1 < agree u'.1 v.1 := (h2 u u' v hu uv.2 uv'.2).1
+  have c2 : ¬ agree u'.1 v.1 < agree u.1 v.1 := (h2 u u' v hu uv.2 uv'.2).2.1
+  -- the sets `S(u', v)` and `S(v, w)` are comparable
   have hb : agree u'.1 v.1 ≤ agree v.1 w.1 ∨ agree v.1 w.1 ≤ agree u'.1 v.1 := by
-    rcases b with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
+    rcases h1 u' v w uv'.1 uw'.1 vw.1 uv'.2 uw'.2 vw.2 with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
     · exact Or.inl (h ▸ h')
     · exact Or.inl h.le
     · exact Or.inr h'
-  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · rcases hb with hb | hb
-    · rcases hb.lt_or_eq with hb | hb
-      · exact hb
-      · exact absurd (hb ▸ h) c1
-    · exact absurd (h.trans_le hb) c1
-  · rcases hb with hb | hb
-    · rcases hb.lt_or_eq with hb | hb
-      · exact absurd (h ▸ hb) c2
-      · exact hb
-    · rcases hb.lt_or_eq with hb | hb
-      · exact absurd (h ▸ hb) c1
-      · exact hb.symm
-  · rcases hb with hb | hb
-    · exact absurd (hb.trans_lt h) c2
-    · rcases hb.lt_or_eq with hb | hb
-      · exact hb
-      · exact absurd (hb ▸ h) c2
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> rcases hb with hb | hb <;> order
 
 /-- `S(x, y) = S(x, z) ⊊ S(y, z)`, see (2.2). -/
 def Strict (x y z : ↥V) : Prop :=
@@ -121,8 +98,8 @@ theorem Strict.not {x y z : ↥V} (h : Strict x y z) : ¬ Strict y z x := by
 theorem Strict.move_first (h1 : CondOne G) (h2 : CondTwo G f) {x x' y z : ↥V} (h : Strict x y z)
     (hx : G.Adj x x') (xy : Free G x y) (xz : Free G x z) (yz : Free G y z)
     (xy' : Free G x' y) (xz' : Free G x' z) : Strict x' y z := by
-  have a := (slide_relation h1 h2 hx xy xz yz xy' xz').1 (h.1 ▸ h.2)
-  have b := (slide_relation h1 h2 hx xz xy yz.symm xz' xy').1
+  have a := (slide_relation h1 h2 hx xy yz xy' xz').1 (h.1 ▸ h.2)
+  have b := (slide_relation h1 h2 hx xz yz.symm xz' xy').1
     (by rw [agree_comm z.1 y.1]; exact h.2)
   rw [agree_comm z.1 y.1] at b
   refine ⟨?_, b⟩
@@ -135,9 +112,9 @@ theorem Strict.move_first (h1 : CondOne G) (h2 : CondTwo G f) {x x' y z : ↥V} 
 theorem Strict.move_second (h1 : CondOne G) (h2 : CondTwo G f) {x y y' z : ↥V} (h : Strict x y z)
     (hy : G.Adj y y') (xy : Free G x y) (xz : Free G x z) (yz : Free G y z)
     (xy' : Free G x y') (yz' : Free G y' z) : Strict x y' z := by
-  have a := (slide_relation h1 h2 hy xy.symm yz xz xy'.symm yz').2.1
+  have a := (slide_relation h1 h2 hy xy.symm xz xy'.symm yz').2.1
     (by rw [agree_comm y.1 x.1]; exact h.1)
-  have b := (slide_relation h1 h2 hy yz xy.symm xz.symm yz' xy'.symm).2.2
+  have b := (slide_relation h1 h2 hy yz xz.symm yz' xy'.symm).2.2
     (by rw [agree_comm z.1 x.1]; exact h.2)
   rw [agree_comm y'.1 x.1] at a
   rw [agree_comm z.1 x.1] at b
@@ -149,8 +126,8 @@ theorem flat_slide (h1 : CondOne G) (h2 : CondTwo G f) {S : Finset (Fin d)} {x x
     (e1 : agree x.1 y.1 = S) (e2 : agree x.1 z.1 = S) (e3 : agree y.1 z.1 = S) (hx : G.Adj x x')
     (xy : Free G x y) (xz : Free G x z) (yz : Free G y z) (xy' : Free G x' y)
     (xz' : Free G x' z) : agree x'.1 y.1 = S ∧ agree x'.1 z.1 = S ∧ f S x = f S x' := by
-  have a := (slide_relation h1 h2 hx xy xz yz xy' xz').2.1 (e1.trans e3.symm)
-  have b := (slide_relation h1 h2 hx xz xy yz.symm xz' xy').2.1
+  have a := (slide_relation h1 h2 hx xy yz xy' xz').2.1 (e1.trans e3.symm)
+  have b := (slide_relation h1 h2 hx xz yz.symm xz' xy').2.1
     (by rw [agree_comm z.1 y.1, e2, e3])
   rw [agree_comm z.1 y.1] at b
   refine ⟨a.trans e3, b.trans e3, ?_⟩
@@ -163,7 +140,8 @@ theorem no_rotation (h0 : Separates G f) (h1 : CondOne G) (h2 : CondTwo G f) :
   rintro ⟨t, ht, hr⟩
   -- if (2.2) holds at the beginning, then the token at `x` is always the same
   have key : ∀ k : Fin 3, ∀ u, Relation.ReflTransGen (Slide G) t u →
-      Placed G u ∧ (Strict (t k) (t (k + 1)) (t (k + 2)) → Strict (u k) (u (k + 1)) (u (k + 2))) := by
+      Placed G u ∧
+        (Strict (t k) (t (k + 1)) (t (k + 2)) → Strict (u k) (u (k + 1)) (u (k + 2))) := by
     intro k u hu
     induction hu with
     | refl => exact ⟨ht, id⟩
