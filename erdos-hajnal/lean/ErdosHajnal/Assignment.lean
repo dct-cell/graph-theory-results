@@ -193,8 +193,9 @@ theorem bound_4_4 {d s e K : ℕ} (hd : 2 ≤ d) (he : 0 < e) (hs : 0 < s) (hsd 
     _ < (K ^ (2 * d)) ^ (5 * s) := Nat.pow_lt_pow_left hK (by omega)
     _ = (K ^ s) ^ (10 * d) := by ring
 
-/-- **Lemma 4.2.** Here `Q = [d^5]^e`, and `k` is an integer with `k ≤ q^(1-1/(2d)) < k + 1`.
-The set `D` has at most `d` elements. -/
+/-- **Lemma 4.2.** Here `Q = [d^5]^e`, the set `D` has at most `d` elements, and `k` is an integer
+with `q^(1-1/(2d)) < k + 1`. In the paper `e = d^9`, and `k` is the integer part of
+`q^(1-1/(2d))`. -/
 theorem lemma_4_2 [Nonempty D] {d k : ℕ} (hd : 2 ≤ d) (he : 0 < e) (hD : Fintype.card D ≤ d)
     (hk : ((d ^ 5) ^ e) ^ (2 * d - 1) < (k + 1) ^ (2 * d)) (E : Finset (D → ↥(Cube (d ^ 5) e)))
     (hE : NoTranslates E) :

@@ -24,7 +24,8 @@ variable {V W : Type*}
 def Placed (H : SimpleGraph V) (t : Fin 3 → V) : Prop :=
   ∀ i j, i ≠ j → t i ≠ t j ∧ ¬ H.Adj (t i) (t j)
 
-/-- One token moves to an adjacent vertex, the other two stay. -/
+/-- One token moves to an adjacent vertex and the other two stay. After the slide the three tokens
+again occupy distinct, pairwise nonadjacent vertices. -/
 def Slide (H : SimpleGraph V) (t t' : Fin 3 → V) : Prop :=
   Placed H t' ∧ ∃ i, H.Adj (t i) (t' i) ∧ ∀ j, j ≠ i → t' j = t j
 

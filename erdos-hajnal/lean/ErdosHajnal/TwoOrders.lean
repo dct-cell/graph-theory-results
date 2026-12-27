@@ -1,405 +1,276 @@
 module
 
-public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Combinatorics.Enumerative.DoubleCounting
 public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Data.Fintype.Powerset
-public import Mathlib.Data.Finset.Max
 public import Mathlib.Tactic.Ring
 
 /-!
-# The two orders (Section 4.4)
+# Counting the vertices of `W₁` (Section 4.4)
 
-Let `𝒜` be a family of disjoint sets `A` of coordinates. Every vertex is assigned one coordinate `j`
-for each `A`, and `x j` lies in a short list which depends only on the coordinates on `A \ {j}`.
-We discard the vertices with an exceptional value and group the others by their assigned
-coordinates. The coordinates of the vertices in one class are specified in two opposite orders of
-`𝒜`, and we multiply the two resulting bounds.
+Let `A₁, …, A_t` be disjoint sets of coordinates. By Lemma 4.3 every vertex of `W₁` is assigned one
+coordinate `j` for each `A_i` such that, among the vertices assigned `j`, fixing the coordinates on
+`A_i \ {j}` leaves fewer than `B` values of `x j`. We discard the vertices with an exceptional value
+and group the others into classes according to their assigned coordinates. The coordinates of the
+vertices in one class are specified in two opposite orders, and every `A_i` saves a factor `B ^ 2`
+in at least one of them.
+
+The paper chooses the better order for each class. Here the bounds for the two orders are
+multiplied, which bounds the square of the size of a class, and the classes are added up with the
+Cauchy–Schwarz inequality. The coordinates outside the sets `A_i` are specified last in the first
+order and first in the second one, whereas the paper specifies them first in both.
 -/
 
 @[expose] public section
 
-open Finset
+open Finset Function
 
 namespace ErdosHajnal.TwoOrders
 
-variable {ι α : Type*} [DecidableEq ι] [DecidableEq α]
+variable {d m t B : ℕ}
 
-/-- The restriction of a word to a coordinate set. -/
-def view (S : Finset ι) (x : ι → α) : S → α := fun i => x i
+/-- If there are at least `t * k` coordinates outside `I`, then there are disjoint sets
+`A₁, …, A_t` of `k` such coordinates each. -/
+theorem exists_blocks (I : Finset (Fin d)) {k : ℕ} (h : t * k + #I ≤ d) :
+    ∃ A : Fin t → Finset (Fin d), Pairwise (Disjoint on A) ∧
+      ∀ i, Disjoint I (A i) ∧ #(A i) = k := by
+  obtain ⟨e⟩ : Nonempty (Fin t × Fin k ↪ ↥Iᶜ) := Embedding.nonempty_of_card_le (by
+    rw [Fintype.card_prod, Fintype.card_coe, card_compl]
+    simp only [Fintype.card_fin]
+    omega)
+  let f (i : Fin t) : Fin k ↪ Fin d :=
+    ⟨fun b => e (i, b), fun b b' h => by simpa using e.injective (Subtype.ext h)⟩
+  refine ⟨fun i => univ.map (f i), fun i i' hi => ?_, fun i => ⟨?_, by simp⟩⟩
+  · refine disjoint_left.2 fun l hl hl' => hi ?_
+    obtain ⟨b, -, rfl⟩ := mem_map.1 hl
+    obtain ⟨b', -, h⟩ := mem_map.1 hl'
+    exact (congrArg Prod.fst (e.injective (Subtype.ext h))).symm
+  · refine disjoint_right.2 fun l hl => ?_
+    obtain ⟨b, -, rfl⟩ := mem_map.1 hl
+    exact mem_compl.1 (e (i, b)).2
 
-/-- The number of distinct projections of a set of words. -/
-def proj (W : Finset (ι → α)) (S : Finset ι) := #(W.image (view S))
+/-- The number of choices on the coordinates in `S` for the vertices in `U`. -/
+def choicesOn (U : Finset (Fin d → Fin m)) (S : Finset (Fin d)) : ℕ := #(U.image S.restrict)
 
-/-- Words with the same projection as `x`. -/
-def fiber (W : Finset (ι → α)) (S : Finset ι) (x : ι → α) :=
-  W.filter fun y => view S y = view S x
+variable {U V : Finset (Fin d → Fin m)} {P A : Finset (Fin d)} {j : Fin d}
 
-variable {W U : Finset (ι → α)} {P T A E D R : Finset ι} {x y : ι → α}
-variable {q r c k t : ℕ}
+lemma choicesOn_mono (h : U ⊆ V) (S : Finset (Fin d)) : choicesOn U S ≤ choicesOn V S :=
+  card_le_card (image_subset_image h)
 
-omit [DecidableEq ι] [DecidableEq α] in
-lemma view_eq : view E x = view E y ↔ ∀ i ∈ E, x i = y i :=
-  ⟨fun h i hi => congrFun h ⟨i, hi⟩, fun h => funext fun i => h i i.property⟩
+lemma choicesOn_le (U : Finset (Fin d → Fin m)) (S : Finset (Fin d)) : choicesOn U S ≤ m ^ #S := by
+  simpa [choicesOn] using card_le_univ (U.image S.restrict)
 
-omit [DecidableEq ι] in
-lemma mem_fiber : x ∈ fiber W E y ↔ x ∈ W ∧ view E x = view E y := mem_filter
+/-- If fixing the coordinates on `P` leaves at most `r` choices on `A`, then there are at most `r`
+times as many choices on `P ∪ A` as on `P`. -/
+lemma choicesOn_union_le {r : ℕ}
+    (h : ∀ x ∈ U, choicesOn {y ∈ U | ∀ l ∈ P, y l = x l} A ≤ r) :
+    choicesOn U (P ∪ A) ≤ r * choicesOn U P := by
+  let p : (↥(P ∪ A) → Fin m) → ↥P → Fin m := fun z l => z ⟨l, mem_union_left A l.2⟩
+  let q : (↥(P ∪ A) → Fin m) → ↥A → Fin m := fun z l => z ⟨l, mem_union_right P l.2⟩
+  have hp : ∀ z ∈ U.image (P ∪ A).restrict, p z ∈ U.image P.restrict :=
+    forall_mem_image.2 fun x hx => mem_image_of_mem P.restrict hx
+  refine card_le_mul_card_image_of_maps_to hp r (forall_mem_image.2 fun x hx => ?_)
+  refine (card_le_card_of_injOn q ?_ ?_).trans (h x hx)
+  · intro z hz
+    obtain ⟨hz, hzx⟩ := mem_filter.1 hz
+    obtain ⟨y, hy, rfl⟩ := mem_image.1 hz
+    exact mem_image_of_mem _ (mem_filter.2 ⟨hy, fun l hl => congrFun hzx ⟨l, hl⟩⟩)
+  · intro z hz z' hz' hA
+    have hP := (mem_filter.1 hz).2.trans (mem_filter.1 hz').2.symm
+    funext ⟨l, hl⟩
+    exact (mem_union.1 hl).elim (fun hl => congrFun hP ⟨l, hl⟩) fun hl => congrFun hA ⟨l, hl⟩
 
-omit [DecidableEq ι] in
-lemma proj_pos (h : W.Nonempty) (E : Finset ι) : 0 < proj W E :=
-  card_pos.mpr (h.image (view E))
+lemma choicesOn_union_le_pow (U : Finset (Fin d → Fin m)) (P A : Finset (Fin d)) :
+    choicesOn U (P ∪ A) ≤ m ^ #A * choicesOn U P :=
+  choicesOn_union_le fun _ _ => choicesOn_le _ A
 
-lemma proj_le [Fintype α] (W : Finset (ι → α)) (E : Finset ι) :
-    proj W E ≤ Fintype.card α ^ #E := by
-  rw [← Fintype.card_coe E, ← Fintype.card_fun]
-  exact card_le_univ _
+/-- The exceptional values of `x j`, where `V` is the set of vertices assigned `j` for `A`. They
+occur in more than `m ^ #A / B ^ 2` of the pairs consisting of the coordinates on `A` and `x j`. -/
+def exceptional (V : Finset (Fin d → Fin m)) (A : Finset (Fin d)) (j : Fin d) (B : ℕ) :
+    Finset (Fin m) :=
+  {u | m ^ #A / B ^ 2 < choicesOn {x ∈ V | x j = u} A}
 
-/-- Count extensions of each prefix, allowing an integer scale factor. -/
-lemma extend (h : ∀ x ∈ U, q * proj (fiber U P x) D ≤ r) :
-    q * proj U (P ∪ D) ≤ r * proj U P := by
-  let S := P ∪ D
-  let f (z : S → α) : P → α := fun i => z ⟨i, mem_union_left _ i.property⟩
-  let g (z : S → α) : D → α := fun i => z ⟨i, mem_union_right _ i.property⟩
-  let F := U.image (view S)
-  have hm : ∀ z ∈ F, f z ∈ U.image (view P) := by
-    intro z hz
-    obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
-    exact mem_image.mpr ⟨x, hx, rfl⟩
-  change q * #F ≤ r * proj U P
-  rw [card_eq_sum_card_fiberwise hm, mul_sum]
+section Assigned
+
+/-! In this section `V` is the set of vertices assigned `j` for `A`, and `hV` is the conclusion of
+Lemma 4.3. -/
+
+variable (hB : 0 < B)
+  (hV : ∀ z : Fin d → Fin m, #({x ∈ V | ∀ l ∈ A.erase j, x l = z l}.image fun x => x j) < B)
+include hB hV
+
+/-- At most `B ^ 3` values are exceptional, since there are at most `B * m ^ #A` pairs. -/
+lemma card_exceptional_le (hj : j ∉ A) : #(exceptional V A j B) ≤ B ^ 3 := by
+  -- count the pairs with an exceptional value
+  have h : #(exceptional V A j B) * (m ^ #A / B ^ 2 + 1) ≤ choicesOn V A * B := by
+    refine card_mul_le_card_mul (fun u z => ∃ x ∈ V, x j = u ∧ A.restrict x = z)
+      (fun u hu => ?_) (forall_mem_image.2 fun y hy => ?_)
+    · refine (mem_filter.1 hu).2.trans_le (card_le_card (image_subset_iff.2 fun x hx => ?_))
+      obtain ⟨hx, hxu⟩ := mem_filter.1 hx
+      exact mem_filter.2 ⟨mem_image_of_mem _ hx, x, hx, hxu, rfl⟩
+    · refine (card_le_card fun u hu => ?_).trans (hV y).le
+      obtain ⟨-, x, hx, rfl, hxy⟩ := mem_filter.1 hu
+      rw [erase_eq_of_notMem hj]
+      exact mem_image.2 ⟨x, mem_filter.2 ⟨hx, fun l hl => congrFun hxy ⟨l, hl⟩⟩, rfl⟩
+  by_contra! hlt
+  refine h.not_gt ?_
   calc
-    _ ≤ ∑ _z ∈ U.image (view P), r := by
-      apply sum_le_sum
-      intro z hz
-      obtain ⟨x, hx, rfl⟩ := mem_image.mp hz
-      refine le_trans (Nat.mul_le_mul_left q ?_) (h x hx)
-      apply card_le_card_of_injOn g
-      · intro y hy
-        obtain ⟨hy, hfy⟩ := mem_filter.mp hy
-        obtain ⟨u, hu, rfl⟩ := mem_image.mp hy
-        exact mem_image.mpr ⟨u, mem_fiber.mpr ⟨hu, hfy⟩, rfl⟩
-      · intro y hy w hw hyw
-        have hfw := (mem_filter.mp hy).2.trans (mem_filter.mp hw).2.symm
-        funext i
-        rcases mem_union.mp i.property with hi | hi
-        · exact congrFun (show f y = f w from hfw) ⟨i, hi⟩
-        · exact congrFun hyw ⟨i, hi⟩
-    _ = r * proj U P := by simp [proj, mul_comm]
+    choicesOn V A * B ≤ m ^ #A * B := by gcongr; exact choicesOn_le V A
+    _ ≤ B ^ 2 * (m ^ #A / B ^ 2 + 1) * B := by
+      gcongr; exact (Nat.lt_mul_div_succ _ (by positivity)).le
+    _ = B ^ 3 * (m ^ #A / B ^ 2 + 1) := by ring
+    _ < _ := Nat.mul_lt_mul_of_pos_right hlt (Nat.succ_pos _)
 
-lemma extend_free [Fintype α] (W : Finset (ι → α)) (P D : Finset ι) :
-    proj W (P ∪ D) ≤ Fintype.card α ^ #D * proj W P := by
-  simpa using extend (q := 1) (U := W) (P := P) (D := D)
-    (r := Fintype.card α ^ #D) (fun x _ => by simpa using proj_le (fiber W P x) D)
-
-variable [Fintype α]
-
-/-- Reading block A after a witness j (or containing it) saves a factor c. -/
-def Saving (U : Finset (ι → α)) (R A : Finset ι) (c : ℕ) : Prop :=
-  ∃ j ∈ R, ∀ P : Finset ι, j ∈ P ∪ A →
-    c * proj U (P ∪ A) ≤ Fintype.card α ^ #A * proj U P
-
-lemma two_sided (hp : P ∪ T = R) (ha : A ⊆ T) (hs : Saving U R A c) :
-    c * proj U (P ∪ A) * proj U T ≤
-      Fintype.card α ^ (2 * #A) * proj U P * proj U (T \ A) := by
-  obtain ⟨j, hj, h⟩ := hs
-  have e : (T \ A) ∪ A = T := by rw [union_comm, union_sdiff_of_subset ha]
-  have h1 := extend_free U P A
-  have h2 := extend_free U (T \ A) A
-  rw [e] at h2
-  rw [two_mul, pow_add]
-  by_cases hjp : j ∈ P
-  · have hl := Nat.mul_le_mul (h P (mem_union_left _ hjp)) h2
-    convert hl using 1; ring
-  · have hjt : j ∈ T := (mem_union.mp (hp ▸ hj : j ∈ P ∪ T)).resolve_left hjp
-    have hr := h (T \ A) (by rw [e]; exact hjt)
-    rw [e] at hr
-    have hl := Nat.mul_le_mul h1 hr
-    convert hl using 1 <;> ring
-
-/-- Given a block and a missing coordinate, a list is indexed by all other
-revealed letters of the block. -/
-abbrev Lists (ι α : Type*) [DecidableEq ι] :=
-  ∀ A : Finset ι, ∀ j : ι, (↥(A.erase j) → α) → Finset α
-
-variable (H : Lists ι α) {j : ι} {B : ℕ}
-
-/-- The assignments on which the list contains a specified letter. -/
-def patterns (A : Finset ι) (j : ι) (v : α) :=
-  univ.filter fun z => v ∈ H A j z
-
-/-- Letters occurring in too many lists. -/
-def exceptional (A : Finset ι) (j : ι) (c : ℕ) :=
-  univ.filter fun v => Fintype.card α ^ #(A.erase j) < c * #(patterns H A j v)
-
-lemma patterns_sum (hB : ∀ z, #(H A j z) ≤ B) :
-    ∑ v : α, #(patterns H A j v) ≤ Fintype.card α ^ #(A.erase j) * B := by
+/-- If `j ∈ A`, we can choose the coordinates on `A \ {j}` first. This gives at most
+`m ^ (#A - 1) * B ≤ m ^ #A / B ^ 2` choices on `A`. -/
+lemma choicesOn_le_of_mem (hm : B ^ 2 * B ≤ m) (hj : j ∈ A) :
+    choicesOn V A ≤ m ^ #A / B ^ 2 := by
+  have h : choicesOn V (A.erase j ∪ {j}) ≤ B * choicesOn V (A.erase j) := by
+    refine choicesOn_union_le fun x _ => ?_
+    have e : ({j} : Finset (Fin d)).restrict = (fun u _ => u) ∘ fun x : Fin d → Fin m => x j := by
+      funext x ⟨i, hi⟩
+      obtain rfl := mem_singleton.1 hi
+      rfl
+    rw [choicesOn, e, ← image_image]
+    exact card_image_le.trans (hV x).le
+  rw [union_comm, singleton_union, insert_erase hj] at h
+  rw [Nat.le_div_iff_mul_le (by positivity)]
   calc
-    _ = ∑ v : α, ∑ z : ↥(A.erase j) → α, if v ∈ H A j z then 1 else 0 := by
-      simp [patterns]
-    _ ≤ ∑ _z : ↥(A.erase j) → α, B := by
-      rw [sum_comm]
-      refine sum_le_sum fun z _ => ?_
-      simpa using hB z
-    _ = _ := by simp
+    choicesOn V A * B ^ 2 ≤ B * m ^ #(A.erase j) * B ^ 2 := by
+      gcongr; exact h.trans (by gcongr; exact choicesOn_le _ _)
+    _ = B ^ 2 * B * m ^ #(A.erase j) := by ring
+    _ ≤ m * m ^ #(A.erase j) := by gcongr
+    _ = m ^ #A := by rw [← pow_succ', card_erase_add_one hj]
 
-lemma exceptional_card (A : Finset ι) (j : ι) (c : ℕ)
-    (hB : ∀ z, #(H A j z) ≤ B) :
-    #(exceptional H A j c) ≤ c * B := by
-  by_cases he : (exceptional H A j c).Nonempty
-  · let n := Fintype.card α ^ #(A.erase j)
-    have key : #(exceptional H A j c) * n < c * (n * B) := by
-      calc
-        _ = ∑ _v ∈ exceptional H A j c, n := by simp
-        _ < ∑ v ∈ exceptional H A j c, c * #(patterns H A j v) :=
-          sum_lt_sum_of_nonempty he (fun _ hv => (mem_filter.mp hv).2)
-        _ ≤ c * (n * B) := by
-          rw [← mul_sum]
-          apply Nat.mul_le_mul_left
-          exact (sum_le_sum_of_subset (subset_univ _)).trans (patterns_sum H hB)
-    by_contra! hl
-    exact key.not_ge (by
-      calc
-        c * (n * B) = c * B * n := by ring
-        _ ≤ _ := Nat.mul_le_mul_right n hl.le)
-  · rw [not_nonempty_iff_eq_empty.mp he, card_empty]
-    exact Nat.zero_le _
+/-- Let `U` consist of vertices assigned `j` for `A`, without exceptional values if `j ∉ A`. If
+`j ∈ P ∪ A`, then the coordinates on `P` leave at most `m ^ #A / B ^ 2` choices on `A`. -/
+lemma saving (hm : B ^ 2 * B ≤ m) (hU : U ⊆ V)
+    (hex : j ∉ A → ∀ x ∈ U, x j ∉ exceptional V A j B) (hP : j ∈ P ∪ A) :
+    B ^ 2 * choicesOn U (P ∪ A) ≤ m ^ #A * choicesOn U P := by
+  have h : choicesOn U (P ∪ A) ≤ m ^ #A / B ^ 2 * choicesOn U P := by
+    refine choicesOn_union_le fun x hx => ?_
+    by_cases hj : j ∈ A
+    · exact (choicesOn_mono ((filter_subset _ _).trans hU) A).trans
+        (choicesOn_le_of_mem hB hV hm hj)
+    · have hxj : choicesOn {y ∈ V | y j = x j} A ≤ m ^ #A / B ^ 2 := by
+        simpa [exceptional] using hex hj x hx
+      refine (choicesOn_mono (fun y hy => ?_) A).trans hxj
+      obtain ⟨hy, hyx⟩ := mem_filter.1 hy
+      exact mem_filter.2 ⟨hU hy, hyx j ((mem_union.1 hP).resolve_right hj)⟩
+  calc
+    _ ≤ B ^ 2 * (m ^ #A / B ^ 2) * choicesOn U P := by rw [mul_assoc]; gcongr
+    _ ≤ _ := by gcongr; exact Nat.mul_div_le _ _
 
-lemma extend_inside (hj : j ∈ A) (hB : ∀ z, #(H A j z) ≤ B)
-    (hs : ∀ x ∈ U, x j ∈ H A j (view (A.erase j) x)) :
-    proj U A ≤ B * Fintype.card α ^ #(A.erase j) := by
-  have eq : A.erase j ∪ {j} = A := by rw [union_comm, singleton_union, insert_erase hj]
-  have he : 1 * proj U (A.erase j ∪ {j}) ≤ B * proj U (A.erase j) := by
-    apply extend
-    intro x _
-    rw [one_mul]
-    refine le_trans ?_ (hB (view (A.erase j) x))
-    apply card_le_card_of_injOn (fun z : ↥({j} : Finset ι) → α => z ⟨j, mem_singleton_self _⟩)
-    · intro z hz
-      obtain ⟨y, hy, rfl⟩ := mem_image.mp hz
-      obtain ⟨hy, heq⟩ := mem_fiber.mp hy
-      rw [← heq]
-      exact hs y hy
-    · intro y _ u _ heq
-      funext i
-      obtain ⟨i, hi⟩ := i
-      obtain rfl := mem_singleton.mp hi
-      exact heq
-  rw [one_mul, eq] at he
-  exact he.trans (Nat.mul_le_mul_left B (proj_le U (A.erase j)))
+end Assigned
 
-lemma hit_saving (hj : j ∈ R) (hB : ∀ z, #(H A j z) ≤ B)
-    (hm : c * B ≤ Fintype.card α)
-    (hs : ∀ x ∈ U, x j ∈ H A j (view (A.erase j) x))
-    (he : ∀ x ∈ U, x j ∉ exceptional H A j c) :
-    Saving U R A c := by
-  refine ⟨j, hj, ?_⟩
-  intro P hjp
-  apply extend
-  intro x hx
-  by_cases hjA : j ∈ A
-  · have hu : proj (fiber U P x) A ≤ proj U A :=
-      card_le_card (image_mono _ (show fiber U P x ⊆ U from filter_subset _ _))
-    calc
-      _ ≤ c * (B * Fintype.card α ^ #(A.erase j)) :=
-        Nat.mul_le_mul_left _ (hu.trans (extend_inside H hjA hB hs))
-      _ ≤ Fintype.card α * Fintype.card α ^ #(A.erase j) := by
-        rw [← mul_assoc]
-        exact Nat.mul_le_mul_right _ hm
-      _ = _ := by rw [mul_comm, ← pow_succ, card_erase_add_one hjA]
-  · have hjP := (mem_union.mp hjp).resolve_right hjA
-    have hcard : c * #(patterns H A j (x j)) ≤ Fintype.card α ^ #(A.erase j) := by
-      by_contra! hh
-      exact he x hx (mem_filter.mpr ⟨mem_univ _, hh⟩)
-    rw [← erase_eq_of_notMem hjA]
-    refine le_trans (Nat.mul_le_mul_left _ (card_le_card ?_)) hcard
-    intro z hz
-    obtain ⟨y, hy, rfl⟩ := mem_image.mp hz
-    obtain ⟨hy, heq⟩ := mem_fiber.mp hy
-    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-    rw [← view_eq.mp heq j hjP]
-    exact hs y hy
-
-variable {𝒜 : Finset (Finset ι)}
-
-/-- A two-way count with P the processed prefix and T the unused coordinates. -/
-lemma telescope_blocks (hu : U.Nonempty) (hs : ∀ A ∈ 𝒜, Saving U R A c)
-    (hd : (𝒜 : Set (Finset ι)).PairwiseDisjoint id) (hT : ∀ A ∈ 𝒜, A ⊆ T) (hp : P ∪ T = R) :
-    c ^ #𝒜 * proj U R * proj U T ≤ Fintype.card α ^ (2 * #T) * proj U P := by
-  induction 𝒜 using Finset.induction_on generalizing P T with
+/-- The two orders for a class `U` with the assigned coordinates `s i`. In the first order the
+coordinates outside `T` are already specified, and the sets `A i` with `i ∈ E` follow one after
+another. The second order specifies the coordinates in `T` and has these sets at the end, in the
+opposite order. If `s i ∉ A i`, then the coordinate `s i` is known on reaching `A i` in the second
+order if `s i ∈ T` and in the first order otherwise. -/
+lemma two_orders {A : Fin t → Finset (Fin d)} {s : Fin t → Fin d}
+    (hA : Pairwise (Disjoint on A))
+    (h : ∀ i P, s i ∈ P ∪ A i → B ^ 2 * choicesOn U (P ∪ A i) ≤ m ^ #(A i) * choicesOn U P)
+    (E : Finset (Fin t)) (T : Finset (Fin d)) (hT : ∀ i ∈ E, A i ⊆ T) :
+    (B ^ 2) ^ #E * choicesOn U univ * choicesOn U T ≤ m ^ (2 * #T) * choicesOn U Tᶜ := by
+  induction E using Finset.induction_on generalizing T with
   | empty =>
-    rw [card_empty, pow_zero, one_mul, two_mul, pow_add]
-    have h1 := extend_free U P T
-    rw [hp] at h1
-    have hl := Nat.mul_le_mul h1 (proj_le U T)
-    convert hl using 1; ring
-  | insert A 𝒜 hA ih =>
-    have ha := hT A (mem_insert_self _ _)
-    have he : #(T \ A) + #A = #T := by
-      rw [card_sdiff_of_subset ha, Nat.sub_add_cancel (card_le_card ha)]
-    have h1 := two_sided hp ha (hs A (mem_insert_self _ _))
-    have heq : P ∪ A ∪ (T \ A) = R := by
-      rw [union_assoc, union_sdiff_of_subset ha, hp]
-    have hT' : ∀ E ∈ 𝒜, E ⊆ T \ A := by
-      intro E hE
-      refine subset_sdiff.mpr ⟨hT E (mem_insert_of_mem hE), ?_⟩
-      exact hd (mem_coe.mpr (mem_insert_of_mem hE)) (mem_coe.mpr (mem_insert_self _ _))
-        (fun h => hA (h ▸ hE))
-    have h2 := ih (fun E hE => hs E (mem_insert_of_mem hE))
-      (hd.subset (coe_subset.mpr (subset_insert _ _))) hT' heq
-    have hu' := Nat.mul_pos (proj_pos hu (P ∪ A)) (proj_pos hu (T \ A))
-    apply Nat.le_of_mul_le_mul_right _ hu'
-    have e : 2 * #T = 2 * #A + 2 * #(T \ A) := by omega
-    rw [card_insert_of_notMem hA, pow_succ, e, pow_add]
-    convert Nat.mul_le_mul h1 h2 using 1 <;> ring
-
-lemma saving_bound_blocks (hu : U.Nonempty)
-    (hinj : Set.InjOn (view (α := α) R) ↑U)
-    (hs : ∀ A ∈ 𝒜, Saving U R A c)
-    (hd : (𝒜 : Set (Finset ι)).PairwiseDisjoint id) (hR : ∀ A ∈ 𝒜, A ⊆ R) :
-    c ^ #𝒜 * #U ^ 2 ≤ Fintype.card α ^ (2 * #R) := by
-  have h := telescope_blocks hu hs hd hR (empty_union R)
-  have e : proj U R = #U := card_image_of_injOn hinj
-  have h0 := proj_le U (∅ : Finset ι)
-  rw [card_empty, pow_zero] at h0
-  rw [e, mul_assoc, ← sq] at h
-  exact h.trans (by simpa using Nat.mul_le_mul_left (Fintype.card α ^ (2 * #R)) h0)
-
-variable (H : Lists ι α)
-
-private lemma scaled_union' {β γ : Type*} [DecidableEq γ] (s : Finset β)
-    (f : β → Finset γ) {d n : ℕ} (h : ∀ i ∈ s, d * #(f i) ≤ n) :
-    d * #(s.biUnion f) ≤ #s * n := by
-  calc
-    _ ≤ d * ∑ i ∈ s, #(f i) := Nat.mul_le_mul_left _ card_biUnion_le
-    _ ≤ ∑ _i ∈ s, n := by rw [mul_sum]; exact sum_le_sum h
-    _ = _ := by simp
-
-/-- The words with a letter that occurs in too many lists. -/
-def errorsIn [Fintype ι] (W : Finset (ι → α)) (R : Finset ι) (𝒜 : Finset (Finset ι)) (c : ℕ) :=
-  𝒜.biUnion fun A => R.biUnion fun j =>
-    (exceptional H A j c).biUnion fun v => W.filter fun x => x j = v
-
-lemma errorsIn_bound [Fintype ι] {D : ℕ}
-    (hmarg : ∀ j ∈ R, ∀ v, D * #{x ∈ W | x j = v} ≤ #W)
-    (hB : ∀ A ∈ 𝒜, ∀ j ∈ R, ∀ z, #(H A j z) ≤ B)
-    (hex : 4 * #𝒜 * #R * c * B ≤ D) (hd : 0 < D) :
-    4 * #(errorsIn H W R 𝒜 c) ≤ #W := by
-  have h : D * #(errorsIn H W R 𝒜 c) ≤ #𝒜 * (#R * (c * B * #W)) := by
-    apply scaled_union'
-    intro A ha
-    apply scaled_union'
-    intro j hj
-    refine le_trans ?_ (Nat.mul_le_mul_right #W (exceptional_card H A j c (hB A ha j hj)))
-    exact scaled_union' _ _ (fun v _ => hmarg j hj v)
-  apply Nat.le_of_mul_le_mul_left _ hd
-  calc
-    _ = 4 * (D * #(errorsIn H W R 𝒜 c)) := by ring
-    _ ≤ 4 * (#𝒜 * (#R * (c * B * #W))) := Nat.mul_le_mul_left _ h
-    _ = 4 * #𝒜 * #R * c * B * #W := by ring
-    _ ≤ D * #W := Nat.mul_le_mul_right _ hex
-
-/-- The other words that hit a list at every prescribed coordinate. -/
-def fixedIn [Fintype ι] (W : Finset (ι → α)) (R : Finset ι) (𝒜 : Finset (Finset ι)) (c : ℕ) (σ : ↥𝒜 → ↥R) :=
-  W.filter fun x => ∀ A : ↥𝒜,
-    x (σ A) ∈ H A (σ A) (view (A.val.erase (σ A)) x) ∧
-    x (σ A) ∉ exceptional H A (σ A) c
-
-lemma fixedIn_bound [Fintype ι]
-    (hinj : Set.InjOn (view (α := α) R) ↑W)
-    (hB : ∀ A ∈ 𝒜, ∀ j ∈ R, ∀ z, #(H A j z) ≤ B)
-    (hm : c * B ≤ Fintype.card α)
-    (hd : (𝒜 : Set (Finset ι)).PairwiseDisjoint id) (hR : ∀ A ∈ 𝒜, A ⊆ R)
-    (σ : ↥𝒜 → ↥R) :
-    c ^ #𝒜 * #(fixedIn H W R 𝒜 c σ) ^ 2 ≤ Fintype.card α ^ (2 * #R) := by
-  by_cases he : (fixedIn H W R 𝒜 c σ).Nonempty
-  · have hs : fixedIn H W R 𝒜 c σ ⊆ W := filter_subset _ _
-    refine saving_bound_blocks he (hinj.mono (coe_subset.mpr hs)) ?_ hd hR
-    intro A ha
-    let a : ↥𝒜 := ⟨A, ha⟩
-    refine hit_saving H (σ a).property (hB A ha (σ a) (σ a).property) hm ?_ ?_
-    · exact fun _ hx => ((mem_filter.mp hx).2 a).1
-    · exact fun _ hx => ((mem_filter.mp hx).2 a).2
-  · simp [not_nonempty_iff_eq_empty.mp he]
-
-private lemma small_union' {β γ : Type*} [Fintype β] [DecidableEq γ] (f : β → Finset γ)
-    {L N M : ℕ} (hcnt : ∀ i, L * #(f i) ^ 2 ≤ M)
-    (hsmall : (4 * Fintype.card β) ^ 2 * M < L * N ^ 2) :
-    4 * #(univ.biUnion f) < N := by
-  by_cases hb : (univ : Finset β).Nonempty
-  · obtain ⟨i, _, hmax⟩ := exists_max_image univ (fun i => #(f i)) hb
-    have hu := card_biUnion_le_card_mul univ f #(f i) hmax
-    rw [card_univ] at hu
-    by_contra! h
-    have h' := h.trans (Nat.mul_le_mul_left 4 hu)
-    apply hsmall.not_ge
+    have h1 := choicesOn_union_le_pow U Tᶜ T
+    rw [union_comm, union_compl] at h1
     calc
-      _ ≤ L * (4 * (Fintype.card β * #(f i))) ^ 2 :=
-        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h' _)
-      _ = (4 * Fintype.card β) ^ 2 * (L * #(f i) ^ 2) := by ring
-      _ ≤ _ := Nat.mul_le_mul_left _ (hcnt i)
-  · simp [not_nonempty_iff_eq_empty.mp hb]
-    by_contra! h
-    have e : N = 0 := by omega
-    simp [e] at hsmall
+      _ = choicesOn U univ * choicesOn U T := by simp
+      _ ≤ m ^ #T * choicesOn U Tᶜ * m ^ #T := by gcongr; exact choicesOn_le U T
+      _ = _ := by ring
+  | insert i E hi ih =>
+    have hiT : A i ⊆ T := hT i (mem_insert_self i E)
+    have ih := ih (T \ A i) fun k hk => subset_sdiff.2
+      ⟨hT k (mem_insert_of_mem hk), hA (ne_of_mem_of_not_mem hk hi)⟩
+    rw [show (T \ A i)ᶜ = Tᶜ ∪ A i by ext; simp [imp_iff_or_not, or_comm]] at ih
+    have e : T ∪ A i = T := union_eq_left.2 hiT
+    obtain ⟨b, c, hbc, hb, hc⟩ : ∃ b c, b * c = B ^ 2 ∧
+        b * choicesOn U (Tᶜ ∪ A i) ≤ m ^ #(A i) * choicesOn U Tᶜ ∧
+        c * choicesOn U T ≤ m ^ #(A i) * choicesOn U (T \ A i) := by
+      by_cases hs : s i ∈ T
+      · exact ⟨1, B ^ 2, one_mul _, by simpa using choicesOn_union_le_pow U Tᶜ (A i),
+          by simpa [e, hs] using h i (T \ A i)⟩
+      · exact ⟨B ^ 2, 1, mul_one _, h i Tᶜ (by simp [hs]),
+          by simpa [e] using choicesOn_union_le_pow U (T \ A i) (A i)⟩
+    rw [card_insert_of_notMem hi, ← card_sdiff_add_card_eq_card hiT, ← hbc]
+    rw [← hbc] at ih
+    calc
+      _ = b * ((b * c) ^ #E * choicesOn U univ * (c * choicesOn U T)) := by ring
+      _ ≤ b * ((b * c) ^ #E * choicesOn U univ * (m ^ #(A i) * choicesOn U (T \ A i))) := by
+        gcongr
+      _ = m ^ #(A i) * b * ((b * c) ^ #E * choicesOn U univ * choicesOn U (T \ A i)) := by ring
+      _ ≤ m ^ #(A i) * b * (m ^ (2 * #(T \ A i)) * choicesOn U (Tᶜ ∪ A i)) :=
+        Nat.mul_le_mul_left _ ih
+      _ = m ^ #(A i) * m ^ (2 * #(T \ A i)) * (b * choicesOn U (Tᶜ ∪ A i)) := by ring
+      _ ≤ m ^ #(A i) * m ^ (2 * #(T \ A i)) * (m ^ #(A i) * choicesOn U Tᶜ) := by gcongr
+      _ = _ := by ring
 
-/-- Fewer than half of the words hit some list in every one of the disjoint blocks. -/
-theorem few_hits_blocks [Fintype ι] {D : ℕ}
-    (hinj : Set.InjOn (view (α := α) R) ↑W)
-    (hd : (𝒜 : Set (Finset ι)).PairwiseDisjoint id) (hR : ∀ A ∈ 𝒜, A ⊆ R)
-    (hmarg : ∀ j ∈ R, ∀ v, D * #{x ∈ W | x j = v} ≤ #W)
-    (hB : ∀ A ∈ 𝒜, ∀ j ∈ R, ∀ z, #(H A j z) ≤ B)
-    (hm : c * B ≤ Fintype.card α)
-    (hex : 4 * #𝒜 * #R * c * B ≤ D) (hD : 0 < D)
-    (hsmall : (4 * #R ^ #𝒜) ^ 2 * Fintype.card α ^ (2 * #R) < c ^ #𝒜 * #W ^ 2)
-    (hu : U ⊆ W)
-    (hs : ∀ x ∈ U, ∀ A ∈ 𝒜, ∃ j ∈ R, x j ∈ H A j (view (A.erase j) x)) :
-    2 * #U < #W := by
-  have he := errorsIn_bound H hmarg hB hex hD
-  have hf : 4 * #(univ.biUnion (fixedIn H W R 𝒜 c)) < #W := by
-    apply small_union' _ (fixedIn_bound H hinj hB hm hd hR)
-    simpa only [Fintype.card_fun, Fintype.card_coe] using hsmall
-  have hsub : U ⊆ errorsIn H W R 𝒜 c ∪ univ.biUnion (fixedIn H W R 𝒜 c) := by
-    intro x hx
-    by_cases hx' : x ∈ errorsIn H W R 𝒜 c
-    · exact mem_union_left _ hx'
-    have hw : ∀ A : ↥𝒜, ∃ j : ↥R, x j ∈ H A j (view (A.val.erase j) x) := by
-      intro A
-      obtain ⟨j, hj, hjx⟩ := hs x hx A A.property
-      exact ⟨⟨j, hj⟩, hjx⟩
-    let σ := fun a => Classical.choose (hw a)
-    refine mem_union_right _ (mem_biUnion.mpr ⟨σ, mem_univ _, mem_filter.mpr ⟨hu hx, ?_⟩⟩)
-    intro a
-    refine ⟨Classical.choose_spec (hw a), fun hexc => hx' ?_⟩
-    exact mem_biUnion.mpr ⟨a, a.property, mem_biUnion.mpr ⟨σ a, (σ a).property,
-      mem_biUnion.mpr ⟨x (σ a), hexc, mem_filter.mpr ⟨hu hx, rfl⟩⟩⟩⟩
-  have hc := (card_le_card hsub).trans (card_union_le _ _)
-  omega
-
-/-- A set with at least `k * t` elements contains `t` disjoint sets with `k` elements. -/
-theorem exists_blocks (R : Finset ι) {k : ℕ} (hk : 0 < k) (t : ℕ) (h : k * t ≤ #R) :
-    ∃ 𝒜 : Finset (Finset ι), #𝒜 = t ∧ (𝒜 : Set (Finset ι)).PairwiseDisjoint id ∧
-      ∀ A ∈ 𝒜, A ⊆ R ∧ #A = k := by
-  induction t generalizing R with
-  | zero => exact ⟨∅, by simp⟩
-  | succ t ih =>
-    rw [Nat.mul_succ] at h
-    obtain ⟨A, hA, hAk⟩ := exists_subset_card_eq (show k ≤ #R by omega)
-    obtain ⟨𝒜, h1, h2, h3⟩ := ih (R \ A) (by rw [card_sdiff_of_subset hA]; omega)
-    have hnot : A ∉ 𝒜 := by
-      intro hh
-      have hs := (h3 A hh).1
-      have he : A = ∅ := by
-        refine eq_empty_of_forall_notMem fun i hi => ?_
-        exact (mem_sdiff.mp (hs hi)).2 hi
-      rw [he, card_empty] at hAk
-      omega
-    refine ⟨insert A 𝒜, by rw [card_insert_of_notMem hnot, h1], ?_, ?_⟩
-    · rw [coe_insert]
-      refine h2.insert fun E hE _ => ?_
-      exact disjoint_left.mpr fun i hi hi' => (mem_sdiff.mp ((h3 E hE).1 hi')).2 hi
-    · intro E hE
-      rcases mem_insert.mp hE with rfl | hE
-      · exact ⟨hA, hAk⟩
-      · exact ⟨(h3 E hE).1.trans sdiff_subset, (h3 E hE).2⟩
+/-- The last display of Section 4.4, squared: `|W₀| / 2 ≤ d ^ t * m ^ d * (B ^ (-2)) ^ (t / 2)`.
+Here `σ i x` is the coordinate assigned to `x` for `A i`, `hσI` and `hσ` are the conclusion of
+Lemma 4.3, and `hfreq` is Proposition 4.1(b). -/
+theorem card_sq_le {I : Finset (Fin d)} {A : Fin t → Finset (Fin d)}
+    {σ : Fin t → (Fin d → Fin m) → Fin d} {W₀ W₁ : Finset (Fin d → Fin m)}
+    (hA : Pairwise (Disjoint on A)) (hσI : ∀ i, ∀ x ∈ W₁, σ i x ∉ I)
+    (hσ : ∀ i j, ∀ z : Fin d → Fin m,
+      #((W₁.filter fun x => σ i x = j ∧ ∀ l ∈ (A i).erase j, x l = z l).image fun x => x j) < B)
+    (hfreq : ∀ j ∉ I, ∀ u, B ^ 4 * #{x ∈ W₀ | x j = u} ≤ #W₀) (hW₁ : W₁ ⊆ W₀)
+    (h34 : 3 * #W₀ ≤ 4 * #W₁) (hB : 0 < B) (hm : B ^ 2 * B ≤ m)
+    (hex : 4 * t * d * B ^ 2 * B ≤ B ^ 4) :
+    (B ^ 2) ^ t * #W₀ ^ 2 ≤ (2 * d ^ t) ^ 2 * m ^ (2 * d) := by
+  -- the vertices assigned `j` for `A i`
+  let V (i : Fin t) (j : Fin d) := {x ∈ W₁ | σ i x = j}
+  have hV (i : Fin t) (j : Fin d) (z : Fin d → Fin m) :
+      #({x ∈ V i j | ∀ l ∈ (A i).erase j, x l = z l}.image fun x => x j) < B := by
+    simpa only [V, filter_filter] using hσ i j z
+  -- the vertices with an exceptional value, which are discarded
+  let X := univ.biUnion fun i => (I ∪ A i)ᶜ.biUnion fun j =>
+    (exceptional (V i j) (A i) j B).biUnion fun u => {x ∈ W₀ | x j = u}
+  have hX : #X ≤ t * (d * (B ^ 3 * (#W₀ / B ^ 4))) := by
+    refine (card_biUnion_le_card_mul _ _ _ fun i _ => ?_).trans_eq (by rw [card_fin])
+    refine (card_biUnion_le_card_mul _ _ _ fun j hj => ?_).trans
+      (Nat.mul_le_mul_right _ (card_finset_fin_le _))
+    have hj : j ∉ I ∧ j ∉ A i := by simpa using hj
+    refine (card_biUnion_le_card_mul _ _ _ fun u _ => ?_).trans
+      (Nat.mul_le_mul_right _ (card_exceptional_le hB (hV i j) hj.2))
+    rw [Nat.le_div_iff_mul_le (by positivity), mul_comm]
+    exact hfreq j hj.1 u
+  have hX' : 4 * #X ≤ #W₀ := by
+    calc
+      4 * #X ≤ 4 * (t * (d * (B ^ 3 * (#W₀ / B ^ 4)))) := by gcongr
+      _ = 4 * t * d * B ^ 2 * B * (#W₀ / B ^ 4) := by ring
+      _ ≤ B ^ 4 * (#W₀ / B ^ 4) := by gcongr
+      _ ≤ #W₀ := Nat.mul_div_le _ _
+  have hrem : #W₀ ≤ 2 * #(W₁ \ X) := by have := le_card_sdiff X W₁; omega
+  -- one class
+  let U (s : Fin t → Fin d) := {x ∈ W₁ \ X | (fun i => σ i x) = s}
+  have hU (s : Fin t → Fin d) : (B ^ 2) ^ t * #(U s) ^ 2 ≤ m ^ (2 * d) := by
+    have h := two_orders (U := U s) (s := s) (B := B) hA (fun i P => by
+      refine saving hB (hV i (s i)) hm (fun x hx => ?_) fun hi x hx hxX => ?_ <;>
+        obtain ⟨hxW, rfl⟩ := mem_filter.1 hx <;> obtain ⟨hxW, hX⟩ := mem_sdiff.1 hxW
+      · exact mem_filter.2 ⟨hxW, rfl⟩
+      · refine hX (mem_biUnion.2 ⟨i, mem_univ i, mem_biUnion.2 ⟨σ i x, ?_, mem_biUnion.2
+          ⟨_, hxX, mem_filter.2 ⟨hW₁ hxW, rfl⟩⟩⟩⟩)
+        simpa [hi] using hσI i x hxW) univ univ fun i _ => subset_univ _
+    have h1 : choicesOn (U s) univ = #(U s) :=
+      card_image_of_injective _ fun x y h => funext fun l => congrFun h ⟨l, mem_univ l⟩
+    have h2 : choicesOn (U s) univᶜ ≤ 1 := by simpa using choicesOn_le (U s) univᶜ
+    rw [h1, card_fin, card_fin, mul_assoc, ← sq] at h
+    exact h.trans (by simpa using Nat.mul_le_mul_left _ h2)
+  -- the sum over the classes
+  calc
+    _ ≤ (B ^ 2) ^ t * (2 * ∑ s, #(U s)) ^ 2 := by
+      rw [← card_eq_sum_card_fiberwise fun _ _ => mem_univ _]; gcongr
+    _ = 4 * ((B ^ 2) ^ t * (∑ s, #(U s)) ^ 2) := by ring
+    _ ≤ 4 * ((B ^ 2) ^ t * (d ^ t * ∑ s, #(U s) ^ 2)) := by
+      gcongr
+      simpa using sq_sum_le_card_mul_sum_sq (s := univ) (f := fun s => #(U s))
+    _ = 4 * (d ^ t * ∑ s, (B ^ 2) ^ t * #(U s) ^ 2) := by rw [← mul_sum]; ring
+    _ ≤ 4 * (d ^ t * (d ^ t * m ^ (2 * d))) := by
+      gcongr
+      simpa using sum_le_card_nsmul univ _ _ fun s _ => hU s
+    _ = _ := by ring
 
 end ErdosHajnal.TwoOrders

@@ -165,7 +165,8 @@ theorem card_bad_le {I A : Finset (Fin d)} (hIA : Disjoint I A) (θ s c : ℕ)
 
 variable {a : ℕ}
 
-/-- `|F| = Ω(a^45)`. We only need `|F| ≥ d a^36`. -/
+/-- The choice of the sets `K(S)` in the proof of Lemma 4.3. The family `F` has `Ω(a^45)` sets, but
+we only need that it has at least `d a^36 = 200 a^44`. -/
 theorem exists_K (ha : Large a) : ∃ K : Finset (Fin (dim a)) → Finset (Fin (dim a)),
     (∀ S, 9 ≤ #S → K S ∈ S.powersetCard 9) ∧
     ∀ I A, Disjoint I A → #I ≤ 3 * a → #A = a ^ 6 → dim a * a ^ 36 ≤ #(family K I A) := by

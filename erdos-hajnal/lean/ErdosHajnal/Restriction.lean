@@ -286,7 +286,8 @@ theorem lemma_4_3 (ha : Large a) : ∃ c : Choice a, ∀ I A : Finset (Fin (dim 
           if (#R, K R) = (#I + 9, J.1) ∧ i = j then someVec ha0 else c.f.app R y i :=
         congrFun (congrFun hview ⟨_, c.pair_mem hR h9 ((card_le_card hR).trans hS)⟩) i
       rwa [ite_eq_right hi, ite_eq_right hi] at h
-    refine mem_filter.2 ⟨hxU, hxj, fun i hi => ?_, fun R hR h9 => funext fun i => ?_, fun i hi => ?_⟩
+    refine mem_filter.2
+      ⟨hxU, hxj, fun i hi => ?_, fun R hR h9 => funext fun i => ?_, fun i hi => ?_⟩
     · have hi' : i ∈ A.erase j := mem_erase.2 ⟨fun h => hjJ (h ▸ hi), (hJ J.1 hJF).1.1 hi⟩
       exact (hxz i hi').trans (hyz i hi').symm
     · refine hent R hR.1 h9 i fun h => ?_
@@ -299,7 +300,8 @@ theorem lemma_4_3 (ha : Large a) : ∃ c : Choice a, ∀ I A : Finset (Fin (dim 
   refine lt_of_le_of_lt (card_le_card fun u hu => ?_) hH
   obtain ⟨x, hx, rfl⟩ := mem_image.1 hu
   obtain ⟨hxU, hxj, hxz⟩ := mem_filter.1 hx
-  refine hheavy x ⟨(univ : Finset (Nine a)).filter fun J => J.1 ∈ family K I A ∧ τ J.1 x = j, ?_, ?_⟩
+  refine hheavy x
+    ⟨(univ : Finset (Nine a)).filter fun J => J.1 ∈ family K I A ∧ τ J.1 x = j, ?_, ?_⟩
   · refine (hxj ▸ hσ x).trans ?_
     refine (card_le_card (t := ((univ : Finset (Nine a)).filter fun J => J.1 ∈ family K I A ∧
       τ J.1 x = j).image Subtype.val) fun J hJx => ?_).trans card_image_le

@@ -93,8 +93,8 @@ theorem card_cliquesIn_le {u : ℕ} {ε : ℝ} (h0 : 0 ≤ 1 - ε)
   refine hsplit.trans (Nat.add_le_add h1 (h2.trans (Nat.mul_le_mul_right _ ?_)))
   exact Nat.choose_le_choose _ (card_le_card hNW)
 
-/-- **Lemma 3.4.** The assumption says that the minimum degree of `F[W]` is at most
-`(1 - ε)|W|`. -/
+/-- **Lemma 3.4.** The assumption says that the minimum degree of `F[W]` is at most `(1 - ε)|W|`
+for every nonempty set `W` of at least `u` vertices. -/
 theorem lemma_3_4 [Fintype V] {u : ℕ} {ε : ℝ} (hε : ε ≤ 1)
     (hdeg : ∀ W : Finset V, u ≤ #W → W.Nonempty →
       ∃ v ∈ W, (#(W.filter (F.Adj v)) : ℝ) ≤ (1 - ε) * #W)
@@ -131,8 +131,9 @@ theorem choose_mul_pow_le {N n s : ℕ} (hs : s ≤ n) (hn : n ≤ N) :
       _ ≤ N.choose n * n ^ s * (n * (M + 1)) := Nat.mul_le_mul h h3
       _ = _ := by ring
 
-/-- Some `n`-element subset contains no clique of size `s` if the expected number of these cliques
-is less than one. -/
+/-- Some `n`-element subset contains no clique of size `s` if the number of these cliques is less
+than `(N / n) ^ s`, where `N = |V|`. Then a random `n`-element subset contains less than one of
+them on average. -/
 theorem exists_subset_no_clique [Fintype V] {n s : ℕ} (hn : n ≤ Fintype.card V)
     (h : #(F.cliqueFinset s) * n ^ s < Fintype.card V ^ s) :
     ∃ X : Finset V, #X = n ∧ ∀ K ⊆ X, F.IsClique (K : Set V) → #K < s := by

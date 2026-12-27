@@ -10,10 +10,14 @@ public import Mathlib.Tactic.Ring
 # The union bound in the proof of Lemma 4.3
 
 The values of the random maps form an array `f : Ω → Q`. A certificate consists of the choices over
-which the union bound is taken: the vertices, the sets `S` used for each vertex and the subsets of
-`Q`. It names distinct slots of the array whose values have to lie in subsets of `Q` with at most
-`k` elements, which can be read off from the rest of the array. If there are fewer than
-`(|Q| / k) ^ |P|` certificates, where `P` indexes the slots, then some array has no certificate.
+which the union bound is taken: the sets `I, A` and the coordinate `j`, the subsets of `Q`, the `B`
+vertices and the sets `S` used for each vertex. It names distinct slots of the array whose values
+have to lie in subsets of `Q` with at most `k` elements, which are determined by the rest of the
+array. These are the membership conditions of the paper.
+
+The paper bounds the probability that all these conditions hold and sums over the choices. Here the
+arrays are counted: if there are fewer than `(|Q| / k) ^ |P|` certificates, where `P` indexes the
+slots, then some array satisfies the conditions of none of them.
 -/
 
 @[expose] public section
@@ -25,7 +29,7 @@ open Function Fintype
 
 variable {Ω Q C P : Type*}
 
-/-- The index of a member of a short list, padded to a fixed range. -/
+/-- The position of an element in a set with at most `k` elements. -/
 private noncomputable def rank {k : ℕ} (s : Finset Q) (hs : s.card ≤ k) (v : Q)
     (hv : v ∈ s) : Fin k :=
   Fin.castLE hs (s.equivFin ⟨v, hv⟩)
@@ -37,8 +41,9 @@ private theorem rank_injective {k : ℕ} {s t : Finset Q} (e : s = t)
   have hvu := congrArg Fin.val h
   exact congrArg Subtype.val (s.equivFin.injective (Fin.ext hvu))
 
-/-- A certificate for an array predicts distinct slots. Its lists are
-unchanged by arbitrary replacements at those slots. -/
+/-- The array `f` satisfies the membership conditions of the certificate `c`: the values at the
+distinct slots `pos c p` lie in the sets `guess c f p`, which have at most `k` elements and do not
+depend on the values at these slots. -/
 def Predicts (k : ℕ) (pos : C → P → Ω) (guess : C → (Ω → Q) → P → Finset Q)
     (f : Ω → Q) (c : C) : Prop :=
   Injective (pos c) ∧
@@ -46,8 +51,10 @@ def Predicts (k : ℕ) (pos : C → P → Ω) (guess : C → (Ω → Q) → P �
   (∀ p, (guess c f p).card ≤ k) ∧
   (∀ p, f (pos c p) ∈ guess c f p)
 
-/-- Compression: if the certificates together with the ranks cost less than
-the slots they predict, some array admits no certificate. -/
+/-- If there are fewer than `(|Q| / k) ^ |P|` certificates, then some array satisfies the conditions
+of none of them. Otherwise replace the values at the slots of a certificate by arbitrary ones. The
+new array, the certificate and the positions of the old values in their sets determine the old array
+and the new values, and there are too few such triples. -/
 theorem exists_avoiding [Fintype Ω] [Fintype P] [Fintype C] [Fintype Q] [Nonempty Q]
     (k : ℕ) (pos : C → P → Ω) (guess : C → (Ω → Q) → P → Finset Q)
     (cost : card C * k ^ card P < card Q ^ card P) :
@@ -95,10 +102,11 @@ theorem exists_avoiding [Fintype Ω] [Fintype P] [Fintype C] [Fintype Q] [Nonemp
 
 variable {G I X Z W : Type*}
 
-/-- A group is a pair consisting of a level and a column. The active indices
-in that group describe the agreement sets. An array entry is addressed by
-the group, an active index and a letter of the column. No information from
-the group's active entries is used to compute its observations. -/
+/-- The setting of the union bound. In the application, a group `g` is a triple `(I, A, j)` and an
+index `i` is a nine-element set `J`. It is active if `I` and `A` are disjoint, `#I ≤ 3 * a`, the set
+`S = I ∪ J` is in `F` and `j ∉ S`. A word `w` is a vertex `x` with the letter `x j`. The slot of
+`g`, `i` and a letter `u` contains the value of `f_S(x)_j` for `x j = u`, and `view f g i w` stands
+for the remaining entries of (4.2), which do not depend on the values at the active slots. -/
 structure Scheme (Ω Q G I X Z W : Type*) where
   letter : G → W → X
   active : G → I → Prop
@@ -111,12 +119,13 @@ structure Scheme (Ω Q G I X Z W : Type*) where
 
 variable (d : Scheme Ω Q G I X Z W)
 
-/-- A word hits at least M of the short lists in a group. -/
+/-- At least `M` membership conditions `f_S(x)_j ∈ L` hold for the vertex `w`. -/
 def Heavy (M : ℕ) (f : Ω → Q) (g : G) (L : I → Z → Finset Q) (w : W) : Prop :=
   ∃ s : Finset I, M ≤ s.card ∧ ∀ i ∈ s,
     d.active g i ∧ f (d.slot g i (d.letter g w)) ∈ L i (d.view f g i w)
 
-/-- Every family of short lists has fewer than B heavy column letters. -/
+/-- For every group and all subsets of `Q` with at most `k` elements, the vertices with at least `M`
+membership conditions have fewer than `B` letters, that is, values of `x j`. -/
 def Uniform (B M k : ℕ) (f : Ω → Q) : Prop :=
   ∀ g (L : I → Z → Finset Q), (∀ i z, (L i z).card ≤ k) →
     ∃ H : Finset X, H.card < B ∧ ∀ w, Heavy d M f g L w → d.letter g w ∈ H
@@ -133,7 +142,8 @@ private theorem pick_inj {m : ℕ} (s : Pick I m) : Injective (pick s) := by
   intro i j h
   exact (Finset.equivFinOfCardEq s.2).symm.injective (Subtype.ext h)
 
-/-- Extract B rows with distinct column letters, or bound the exceptional set. -/
+/-- If the letters of the words with the property `p` are not contained in a set with fewer than `B`
+elements, then there are `B` such words with distinct letters. -/
 private theorem rows [Fintype W] (B : ℕ) (x : W → X) (p : W → Prop)
     (h : ¬ ∃ H : Finset X, H.card < B ∧ ∀ w, p w → x w ∈ H) :
     ∃ r : Fin B → W, Injective (fun b => x (r b)) ∧ ∀ b, p (r b) := by
@@ -152,8 +162,8 @@ private theorem rows [Fintype W] (B : ℕ) (x : W → X) (p : W → Prop)
   refine ⟨r, ?_, fun b => (Finset.mem_filter.mp (hr b).1).2⟩
   exact fun a b e => pick_inj T (((hr a).2.symm.trans e).trans (hr b).2)
 
-/-- A certificate consists of the chosen group, all numerical lists, the
-table of words, and M selected hits in each row. -/
+/-- A certificate consists of a group, all the subsets of `Q`, `B` vertices and `M` indices for each
+of them. -/
 private abbrev Cert (G I Z Q W : Type*) (B M : ℕ) :=
   G × (I → Z → Finset Q) × (Fin B → W) × (Fin B → Pick I M)
 
@@ -198,9 +208,9 @@ private theorem uniform_of_avoiding [Fintype W] (f : Ω → Q)
     rintro ⟨q, e⟩
     exact hno ⟨pick (S q.1) q.2, d.letter g (r q.1), (hits q.1 q.2).1, e⟩
 
-/-- Uniform list lemma. The sole numerical condition is a bound on the
-number of certificates times the number of stored ranks. The list family
-may depend on the entire chosen array and on any extra fixed parameters. -/
+/-- **The union bound.** If the number of certificates times `k ^ (B * M)` is less than
+`|Q| ^ (B * M)`, then some array satisfies `Uniform`. The subsets of `Q` in this property may depend
+on the array. -/
 theorem uniformLists [Fintype Ω] [Fintype Q] [Nonempty Q] [Fintype G] [Fintype I]
     [Fintype W] [Fintype Z] (B M k : ℕ)
     (cost : card G * (((2 ^ card Q) ^ card Z) ^ card I *

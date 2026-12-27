@@ -16,7 +16,8 @@ namespace ErdosHajnal
 
 variable {a : ℕ}
 
-/-- The degree estimate, for a subset `W` of `[m]^d`. -/
+/-- The degree estimate for a subset `W` of `[m]^d`, if the maps satisfy the conclusion `hc` of
+Lemma 4.3. -/
 theorem degree_estimate (ha : Large a) {c : Choice a}
     (hc : ∀ I A : Finset (Fin (dim a)), Disjoint I A → #I ≤ 3 * a → #A = a ^ 6 →
       ∀ U : Finset (Word (dim a) (len a)), Admissible c I A U →
@@ -27,59 +28,21 @@ theorem degree_estimate (ha : Large a) {c : Choice a}
     ∃ x ∈ W, #W ≤ len a ^ 11 * #(W.filter fun y => y ≠ x ∧ ¬ (G₀ a c.f).Adj x y) := by
   classical
   by_contra! hdeg
-  have ha0 := ha.pos
-  have hd := le_dim a
-  obtain ⟨I, hI, W₀, hW₀, W₁, hW₁, hsize, h34, hfix, hfreq, hadj⟩ :=
+  obtain ⟨I, hI, W₀, -, W₁, hW₁, hsize, h34, hfix, hfreq, hadj⟩ :=
     proposition_4_1 ha c W hW hdeg
-  have hR : #Iᶜ = dim a - #I := by rw [card_compl, Fintype.card_fin]
   -- the disjoint sets `A₁, …, A_t`
-  obtain ⟨𝒜, h𝒜t, hdisj, h𝒜⟩ := TwoOrders.exists_blocks Iᶜ (k := a ^ 6) (Nat.pow_pos ha0)
-    (100 * a ^ 2) (by
-      have h1 : a ^ 6 * (100 * a ^ 2) + 100 * a ^ 8 = dim a := by unfold dim; ring
-      have h2 : a ≤ a ^ 8 := Nat.le_self_pow (by norm_num) a
-      omega)
+  obtain ⟨A, hdisj, hA⟩ := TwoOrders.exists_blocks (t := 100 * a ^ 2) (k := a ^ 6) I (by
+    have h1 : 100 * a ^ 2 * a ^ 6 + 100 * a ^ 8 = dim a := by unfold dim; ring
+    have h2 : a ≤ a ^ 8 := Nat.le_self_pow (by norm_num) a
+    omega)
   -- Lemma 4.3 for `U = W₁`
-  have hU : ∀ A ∈ 𝒜, Admissible c I A W₁ := by
-    refine fun A hA => ⟨fun x hx y hy => hfix x (hW₁ hx) y (hW₁ hy), fun x hx y hy J hJA hJ he => ?_⟩
+  have hU : ∀ i, Admissible c I (A i) W₁ := by
+    refine fun i => ⟨fun x hx y hy => hfix x (hW₁ hx) y (hW₁ hy), fun x hx y hy J hJA hJ he => ?_⟩
     refine hadj x hx y hy ?_
-    have h1 : Disjoint J I := disjoint_left.2 fun i hi => mem_compl.1 ((h𝒜 A hA).1 (hJA hi))
-    rw [he, union_sdiff_left, sdiff_eq_self_of_disjoint h1, hJ]
-  have hσ : ∀ A, ∃ σ : Word (dim a) (len a) → Fin (dim a), A ∈ 𝒜 → (∀ x ∈ W₁, σ x ∉ I) ∧
-      ∀ j, ∀ z : Word (dim a) (len a),
-        #((W₁.filter fun x => σ x = j ∧ ∀ i ∈ A.erase j, x i = z i).image fun x => x j) < B a := by
-    intro A
-    by_cases hA : A ∈ 𝒜
-    · obtain ⟨σ, hσ⟩ := hc I A
-        (disjoint_left.2 fun i hi hi' => mem_compl.1 ((h𝒜 A hA).1 hi') hi) hI (h𝒜 A hA).2 W₁ (hU A hA)
-      exact ⟨σ, fun _ => hσ⟩
-    · exact ⟨fun _ => ⟨0, dim_pos ha0⟩, fun h => absurd h hA⟩
-  choose σ hσ using hσ
-  let H : TwoOrders.Lists (Fin (dim a)) (Fin (len a)) := fun A j z =>
-    (W₁.filter fun x => σ A x = j ∧ TwoOrders.view (A.erase j) x = z).image fun x => x j
-  have hH : ∀ A ∈ 𝒜, ∀ j ∈ Iᶜ, ∀ z, #(H A j z) ≤ B a := by
-    intro A hA j _ z
-    rcases (H A j z).eq_empty_or_nonempty with h | ⟨b, hb⟩
-    · rw [h]; exact Nat.zero_le _
-    obtain ⟨y, hy, -⟩ := mem_image.1 hb
-    obtain ⟨-, -, hyz⟩ := mem_filter.1 hy
-    refine le_trans (card_le_card (image_subset_image fun x hx => ?_)) ((hσ A hA).2 j y).le
-    obtain ⟨hxW, hxj, hxz⟩ := mem_filter.1 hx
-    exact mem_filter.2 ⟨hxW, hxj, TwoOrders.view_eq.1 (hxz.trans hyz.symm)⟩
-  have hinj : Set.InjOn (TwoOrders.view (α := Fin (len a)) Iᶜ) (W₀ : Set (Word (dim a) (len a))) := by
-    intro x hx y hy he
-    refine funext fun i => ?_
-    by_cases hi : i ∈ I
-    · exact hfix x hx y hy i hi
-    · exact TwoOrders.view_eq.1 he i (mem_compl.2 hi)
-  have hfew := TwoOrders.few_hits_blocks H (W := W₀) (U := W₁) (R := Iᶜ) (𝒜 := 𝒜) (c := B a ^ 2)
-    (B := B a) (D := B a ^ 4) hinj hdisj (fun A hA => (h𝒜 A hA).1)
-    (fun j hj u => hfreq j (mem_compl.1 hj) u) hH
-    (by rw [Fintype.card_fin]; exact B_cube_le ha0)
-    (by rw [h𝒜t]; exact exceptional_le ha (by omega)) (Nat.pow_pos (B_pos a))
-    (by rw [h𝒜t, Fintype.card_fin]; exact final_lt ha (by omega) hW hsize) hW₁
-    (fun x hx A hA => ⟨σ A x, mem_compl.2 ((hσ A hA).1 x hx),
-      mem_image.2 ⟨x, mem_filter.2 ⟨hx, rfl, rfl⟩, rfl⟩⟩)
-  omega
+    rw [he, union_sdiff_left, sdiff_eq_self_of_disjoint ((hA i).1.symm.mono_left hJA), hJ]
+  choose σ hσI hσ using fun i => hc I (A i) (hA i).1 hI (hA i).2 W₁ (hU i)
+  exact (TwoOrders.card_sq_le hdisj hσI hσ hfreq hW₁ h34 (B_pos a) (B_cube_le ha.pos)
+    (exceptional_le ha)).not_gt (final_lt ha hW hsize)
 
 /-- **Proposition 3.3.** -/
 theorem proposition_3_3 (ha : Large a) :

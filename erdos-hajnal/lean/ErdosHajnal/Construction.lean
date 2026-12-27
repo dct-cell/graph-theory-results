@@ -20,7 +20,7 @@ namespace ErdosHajnal
 variable {a d m e : ℕ} {Q : Finset (Fin e → ℤ)}
 
 /-- The maps of Construction 3.1. Since the `j`th entry of `f_S(x)` depends only on `x j`, the maps
-are given by functions `f S j : [m] → Q`. -/
+are given by functions `f S j : [m] → Q`. Only the sets `S` with `9 ≤ |S| ≤ 3 a + 9` are used. -/
 abbrev Maps (d m : ℕ) (Q : Finset (Fin e → ℤ)) := Finset (Fin d) → Fin d → Fin m → ↥Q
 
 /-- The tuple `f_S(x)`. -/

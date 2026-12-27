@@ -44,14 +44,16 @@ def f : Maps (dim a) (len a) (box a) := fun S => c.g #S (c.K S)
 theorem f_eq {S S' : Finset (Fin (dim a))} (h : #S = #S') (h' : c.K S = c.K S') :
     c.f S = c.f S' := by unfold f; rw [h, h']
 
-/-- The pairs `(|R|, K(R))` for the sets `R ⊆ S`. -/
+/-- The pairs `(s, T)` with `9 ≤ s ≤ 3 a + 9` and a nine-element set `T ⊆ S`. The pairs
+`(|R|, K(R))` with `R ⊆ S` are among them. -/
 def pairs (S : Finset (Fin (dim a))) : Finset (ℕ × Finset (Fin (dim a))) :=
   Icc 9 (3 * a + 9) ×ˢ S.powersetCard 9
 
-/-- The possible values of the tuple (4.2). -/
+/-- The possible values of `Choice.tuple`. -/
 abbrev Tuples (S : Finset (Fin (dim a))) := ↥(pairs S) → Fin (dim a) → ↥(box a)
 
-/-- The tuple (4.2), with one image for each pair `(|R|, K(R))`. -/
+/-- The tuple (4.2), with one entry for each of the pairs above. By (4.1) it determines `f_R(x)` for
+all `R ⊆ S` with at least nine elements. -/
 def tuple (S : Finset (Fin (dim a))) (x : Word (dim a) (len a)) : Tuples S :=
   fun p j => c.g p.1.1 p.1.2 j (x j)
 
@@ -63,7 +65,6 @@ theorem tuple_apply {R S : Finset (Fin (dim a))} (hR : R ⊆ S) (h9 : 9 ≤ #R)
     (hS : #R ≤ 3 * a + 9) (x : Word (dim a) (len a)) :
     c.f.app R x = c.tuple S x ⟨_, c.pair_mem hR h9 hS⟩ := rfl
 
-/-- The tuple determines the images `f_R(x)`, `R ⊆ S`. -/
 theorem app_eq_of_tuple_eq {R S : Finset (Fin (dim a))} (hR : R ⊆ S) (h9 : 9 ≤ #R)
     (hS : #S ≤ 3 * a + 9) {x y : Word (dim a) (len a)} (h : c.tuple S x = c.tuple S y) :
     c.f.app R x = c.f.app R y := by
@@ -98,7 +99,7 @@ theorem normSq_mem (u v : ↥(box a)) :
   push_cast
   ring
 
-/-- The number of classes in Step 2 of Construction 3.1 is less than `m`. Hence a largest class
+/-- The number of classes in Step 2 of Construction 3.1 is at most `m`. Hence a largest class
 has size at least `m^(d-1)`. -/
 theorem card_largest (ha : Large a) {V : Finset (Word (dim a) (len a))}
     (hV : IsLargest a c.f V) : len a ^ (dim a - 1) ≤ #V := by

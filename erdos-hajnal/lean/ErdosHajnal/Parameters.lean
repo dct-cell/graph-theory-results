@@ -118,7 +118,7 @@ theorem q_pow_lt (ha : Large a) : q a ^ (3 * a + 1) < len a := by
     _ ≤ a ^ 92 := Nat.pow_le_pow_right ha.pos (by norm_num)
     _ < 40 * a ^ 92 := by have := Nat.pow_pos (n := 92) ha.pos; omega
 
-/-- The number of classes in Step 2 of Construction 3.1 is less than `m`. -/
+/-- The number of classes in Step 2 of Construction 3.1 is at most `m`. -/
 theorem classes_le (ha : Large a) :
     (4 * dim a ^ 19 + 1) ^ ((3 * a + 1) * dim a ^ 9 * dim a ^ 2) ≤ len a := by
   have h1 : 4 * dim a ^ 19 + 1 ≤ 2 ^ (22 * lam a) := by
@@ -309,9 +309,9 @@ theorem B_cube_le (ha : 0 < a) : B a ^ 2 * B a ≤ len a := by
     _ ≤ B a ^ (40 * a * 1) := Nat.pow_le_pow_right (B_pos a) (by omega)
     _ = len a := by rw [B_pow, pow_one]
 
-/-- Few vertices have an exceptional value. Here `t = 100 a^2` and `r ≤ d`. -/
-theorem exceptional_le (ha : Large a) {r : ℕ} (hr : r ≤ dim a) :
-    4 * (100 * a ^ 2) * r * B a ^ 2 * B a ≤ B a ^ 4 := by
+/-- Few vertices have an exceptional value. Here `t = 100 a^2`. -/
+theorem exceptional_le (ha : Large a) :
+    4 * (100 * a ^ 2) * dim a * B a ^ 2 * B a ≤ B a ^ 4 := by
   have h1 : 4 * (100 * a ^ 2) * dim a ≤ B a := by
     calc
       _ = 80000 * a ^ 10 := by unfold dim; ring
@@ -325,26 +325,24 @@ theorem exceptional_le (ha : Large a) {r : ℕ} (hr : r ≤ dim a) :
         rw [show a ^ 91 = a * a ^ 90 by ring]
         exact Nat.mul_le_mul_left _ (ha.le.trans (Nat.le_self_pow (by norm_num) a))
   calc
-    _ ≤ 4 * (100 * a ^ 2) * dim a * B a ^ 2 * B a := by gcongr
     _ ≤ B a * B a ^ 2 * B a := by gcongr
     _ = _ := by ring
 
-/-- The final contradiction in Section 4.4: `d^t m^(d-5a/2)` is smaller than
-`m^(d-2a-1/2) / 4`. -/
-theorem final_lt (ha : Large a) {r w w₀ : ℕ} (hr : r ≤ dim a)
-    (hw : len a ^ (dim a - 2 * a) ≤ w) (hw₀ : w ^ 2 ≤ len a * w₀ ^ 2) :
-    (4 * r ^ (100 * a ^ 2)) ^ 2 * len a ^ (2 * r) < (B a ^ 2) ^ (100 * a ^ 2) * w₀ ^ 2 := by
+/-- The contradiction at the end of Section 4.4, with squares: `d^t m^(d-5a/2)` is smaller than
+`m^(d-2a-1/2) / 2`. -/
+theorem final_lt (ha : Large a) {w w₀ : ℕ} (hw : len a ^ (dim a - 2 * a) ≤ w)
+    (hw₀ : w ^ 2 ≤ len a * w₀ ^ 2) :
+    (2 * dim a ^ (100 * a ^ 2)) ^ 2 * len a ^ (2 * dim a) <
+      (B a ^ 2) ^ (100 * a ^ 2) * w₀ ^ 2 := by
   have ha0 := ha.pos
   have hd := le_dim a
   have hB : (B a ^ 2) ^ (100 * a ^ 2) = len a ^ (5 * a) := by
     rw [← pow_mul, ← B_pow]; congr 1; ring
-  -- `16 d^(2t) < m^(a-1)`
-  have h1 : (4 * dim a ^ (100 * a ^ 2)) ^ 2 < len a ^ (a - 1) := by
+  -- `4 d^(2t) < m^(a-1)`
+  have h1 : (2 * dim a ^ (100 * a ^ 2)) ^ 2 < len a ^ (a - 1) := by
     calc
-      _ ≤ (2 ^ 2 * (2 ^ lam a) ^ (100 * a ^ 2)) ^ 2 := Nat.pow_le_pow_left
-        (Nat.mul_le_mul (by norm_num) (Nat.pow_le_pow_left (dim_le a) _)) 2
-      _ = 2 ^ (4 + 200 * lam a * a ^ 2) := by
-        rw [← pow_mul, ← pow_add, ← pow_mul]; congr 1; ring
+      _ ≤ (2 * (2 ^ lam a) ^ (100 * a ^ 2)) ^ 2 := by gcongr; exact dim_le a
+      _ = 2 ^ (2 + 200 * lam a * a ^ 2) := by ring
       _ < 2 ^ (40 * a ^ 92 * (a - 1)) := by
         refine Nat.pow_lt_pow_right (by norm_num) ?_
         have h2 : 200 * lam a * a ^ 2 ≤ a ^ 3 := ha.mul_lam_le 200 2
@@ -358,8 +356,6 @@ theorem final_lt (ha : Large a) {r w w₀ : ℕ} (hr : r ≤ dim a)
   have hm := len_pos a
   refine Nat.lt_of_mul_lt_mul_left (a := len a) ?_
   calc
-    _ ≤ len a * ((4 * dim a ^ (100 * a ^ 2)) ^ 2 * len a ^ (2 * dim a)) := by
-      gcongr
     _ < len a * (len a ^ (a - 1) * len a ^ (2 * dim a)) :=
       Nat.mul_lt_mul_of_pos_left (Nat.mul_lt_mul_of_pos_right h1 (Nat.pow_pos hm)) hm
     _ = len a ^ (5 * a) * (len a ^ (dim a - 2 * a)) ^ 2 := by

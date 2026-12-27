@@ -44,6 +44,8 @@ large $n$.
 ## Proof
 
 The files in [ErdosHajnal](ErdosHajnal/) follow the paper section by section.
+Random choices are replaced by counting. In Section 4.4 the bounds for the two
+orders are multiplied, whereas the paper takes the better one.
 
 | Paper | File | Declaration |
 | --- | --- | --- |

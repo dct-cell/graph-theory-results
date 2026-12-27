@@ -304,7 +304,8 @@ theorem card_le_of_sizes [Fintype Q] [Nonempty Q] (h0 : Separates G f) (h1 : Con
       have e := eq_of_subset_of_card_le (hle' u hu v hv) he.le
       exact h0 u v huv (hU u hu v hv) j (e ▸ hj) (e ▸ huc.trans hvc.symm)
 
-/-- **Proposition 2.1.** -/
+/-- **Proposition 2.1.** Here `K` is a set of integers that contains `|S(x, y)|` for all distinct
+nonadjacent `x` and `y`, and its size is the number `k` of the paper. -/
 theorem proposition_2_1 [Fintype Q] [Nonempty Q] (h0 : Separates G f) (h1 : CondOne G)
     (h2 : CondTwo G f) : ¬ AdmitsRotation G ∧ ∀ K : Finset ℕ,
       (∀ x y : ↥V, x ≠ y → ¬ G.Adj x y → #(agree x.1 y.1) ∈ K) →
