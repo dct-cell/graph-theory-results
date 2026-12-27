@@ -42,6 +42,28 @@ from the literature. It is not formalized here.
 an induced copy of $H$ in $G$. `∀ᶠ n in atTop` means for all sufficiently
 large $n$.
 
+## The proof, following the paper
+
+The files in [ErdosHajnal](ErdosHajnal/) follow the paper section by section.
+
+| Paper | File | Declaration |
+| --- | --- | --- |
+| Tokens and rotations | [Rotation](ErdosHajnal/Rotation.lean) | `AdmitsRotation` |
+| Proposition 2.1 | [Criterion](ErdosHajnal/Criterion.lean) | `proposition_2_1` |
+| Construction 3.1, Lemma 3.2 | [Construction](ErdosHajnal/Construction.lean) | `G₀`, `G₁`, `lemma_3_2` |
+| Proposition 3.3 | [Degree](ErdosHajnal/Degree.lean) | `proposition_3_3` |
+| Lemma 3.4 and the random subset | [Cliques](ErdosHajnal/Cliques.lean) | `lemma_3_4`, `exists_subset_clique_lt` |
+| Section 4.1 | [Classes](ErdosHajnal/Classes.lean) | `Choice` |
+| Proposition 4.1 | [Neighbourhood](ErdosHajnal/Neighbourhood.lean) | `proposition_4_1` |
+| Lemma 4.2 | [Assignment](ErdosHajnal/Assignment.lean) | `lemma_4_2` |
+| Lemma 4.3 | [Restriction](ErdosHajnal/Restriction.lean) | `lemma_4_3` |
+| Section 4.4 | [TwoOrders](ErdosHajnal/TwoOrders.lean), [Degree](ErdosHajnal/Degree.lean) | `degree_estimate` |
+
+**In progress.** The last step, the deduction of Theorem 1.2 from
+Proposition 3.3 and Lemma 3.4, is still being added to these files. Until
+then `theorem_1_2` is proved in [LongHoles](LongHoles/) with a variant of the
+construction.
+
 ## Build
 
 The project uses Lean 4.35.0 and the mathlib revision pinned in

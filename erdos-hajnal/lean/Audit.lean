@@ -1,4 +1,6 @@
 import ErdosHajnal
+import ErdosHajnal.Cliques
+import ErdosHajnal.Degree
 import Lean.Util.CollectAxioms
 
 /-! Lists the axioms used by the main results and checks every theorem of the project.
