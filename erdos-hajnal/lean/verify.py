@@ -17,12 +17,7 @@ DIGEST = "06322fcf11799a088c3205d27d3bf97e47f9b4169e8cb769c84b2f40de858d44"
 AXIOMS = {"Classical.choice", "propext", "Quot.sound"}
 ROOTS = ["ErdosHajnal." + key for key in (
     "theorem_1_2", "conjecture_1_1_false", "rotation_fails", "rotation_fails_compl",
-    "corollary_1_3_cycles", "corollary_1_3_trees", "no_polynomial_bound",
-    "six_cycle_no_rotation", "six_cycle_and_S222", "six_cycle_fails", "S222_fails")]
-ROOTS += ["LongHoles.main_theorem", "LongHoles.leaves_fails", "Six.literal_hexagon",
-          "Six.elementary_six_cycle", "Six.integer_power", "Six.erdos_61_all_orders",
-          "Six.S222_isTree", "Six.forest_not_eh", "Six.forest_not_polynomial",
-          "Six.ErdosHajnal.biconvex", "Six.ErdosHajnal.vcDim_le"]
+    "corollary_1_3_cycles", "corollary_1_3_trees", "no_polynomial_bound")]
 
 
 def run(*args, **kw):

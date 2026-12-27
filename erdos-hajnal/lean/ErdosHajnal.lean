@@ -1,12 +1,10 @@
 import LongHoles.Main
-import Six
 
 /-!
 # Counterexamples to the Erdős–Hajnal conjecture
 
-The results of the paper, in the order in which they are stated there, followed by the six-cycle
-and the tree `S_{2,2,2}`, which the paper does not treat. The theorems below only restate results
-of `LongHoles` and `Six`. An embedding `H ↪g G` is an induced copy of `H` in `G`.
+The results of the paper, in the order in which they are stated there. The theorems below only
+restate results of `LongHoles`. An embedding `H ↪g G` is an induced copy of `H` in `G`.
 
 `LongHoles.TokensRotate H` says that `H` admits a rotation. `LongHoles.ErdosHajnal H` says that for
 some `c > 0` and all sufficiently large `n`, every graph on `n` vertices without an induced copy of
@@ -52,14 +50,6 @@ theorem theorem_1_2 : ∀ᶠ n : ℕ in atTop, ∃ G : SimpleGraph (Fin n),
   · rw [Nat.cast_max]
     exact max_lt hk hi
   · exact (h n G (Or.inl (rotation_of_embedding f hH))).false (Embedding.refl)
-
-/-- **Conjecture 1.1 is false.** The conjecture is written out in full, with the lower bound required
-only for sufficiently large `n`. -/
-theorem conjecture_1_1_false :
-    ¬ ∀ {α : Type u} [Fintype α] [DecidableEq α] (H : SimpleGraph α),
-      ∃ c > (0 : ℝ), ∀ᶠ n : ℕ in atTop, ∀ G : SimpleGraph (Fin n),
-        (¬ ∃ f : α ↪ Fin n, H = G.comap f) →
-        (G.indepNum : ℝ) ≥ (n : ℝ) ^ c ∨ (G.cliqueNum : ℝ) ≥ (n : ℝ) ^ c := Six.erdos_61
 
 /-- Conjecture 1.1 fails for every graph that admits a rotation. -/
 theorem rotation_fails {k : ℕ} (H : SimpleGraph (Fin k)) (h : TokensRotate H) :
@@ -116,31 +106,18 @@ theorem no_polynomial_bound {k : ℕ} (T : SimpleGraph (Fin k)) (h : TokensRotat
       G.Colorable (p.eval G.cliqueNum) :=
   LongHoles.no_polynomial_colouring T (Or.inl h)
 
-/-! ### The six-cycle and `S_{2,2,2}` -/
-
-/-- No rotation exists on the six-cycle, so Theorem 1.2 does not apply to it. -/
-theorem six_cycle_no_rotation : ¬ TokensRotate (cycleGraph 6) := LongHoles.not_tokensRotate_six
-
-/-- For every `ε > 0` there is a constant `K` such that for every sufficiently large `n` some graph
-on `n` vertices has no induced cycle of length at least six and no induced `S_{2,2,2}`, while its
-independence number is at most `K` and its clique number is less than `n ^ ε`. -/
-theorem six_cycle_and_S222 (ε : ℝ) (he : 0 < ε) :
-    ∃ K : ℕ, ∀ᶠ n : ℕ in atTop, ∃ G : SimpleGraph (Fin n),
-      (∀ l : ℕ, 6 ≤ l → IsEmpty (cycleGraph l ↪g G)) ∧ IsEmpty (Six.S222 ↪g G) ∧
-      G.indepNum ≤ K ∧ (G.cliqueNum : ℝ) < (n : ℝ) ^ ε := Six.main_theorem ε he
-
-/-- The conjecture is false for the six-cycle. -/
-theorem six_cycle_fails : ¬ LongHoles.ErdosHajnal (cycleGraph 6) := Six.not_eh_C6
-
-/-- The conjecture is false for `S_{2,2,2}`. -/
-theorem S222_fails : ¬ LongHoles.ErdosHajnal Six.S222 := by
-  rintro ⟨c, hc, h⟩
-  obtain ⟨K, hK⟩ := Six.allOrders c hc
-  obtain ⟨n, hn, G, hf, -, hi, hk⟩ := (h.and hK).exists
-  refine (hn G ?_).elim (not_le.mpr hi) (not_le.mpr hk)
-  rintro ⟨f, hf'⟩
-  apply (hf _ .subdiv).false
-  rw [hf']
-  exact SimpleGraph.Embedding.comap f G
+/-- **Conjecture 1.1 is false.** The conjecture is written out in full, with the lower bound required
+only for sufficiently large `n`. -/
+theorem conjecture_1_1_false :
+    ¬ ∀ {α : Type u} [Fintype α] [DecidableEq α] (H : SimpleGraph α),
+      ∃ c > (0 : ℝ), ∀ᶠ n : ℕ in atTop, ∀ G : SimpleGraph (Fin n),
+        (¬ ∃ f : α ↪ Fin n, H = G.comap f) →
+        (G.indepNum : ℝ) ≥ (n : ℝ) ^ c ∨ (G.cliqueNum : ℝ) ≥ (n : ℝ) ^ c := by
+  intro h
+  let e : Fin 7 ≃ ULift.{u} (Fin 7) := Equiv.ulift.symm
+  obtain ⟨c, hc, hb⟩ := h ((cycleGraph 7).comap e.symm)
+  refine corollary_1_3_cycles le_rfl ⟨c, hc, hb.mono fun n hn G hf => hn G ?_⟩
+  rintro ⟨f, he⟩
+  exact hf ⟨e.toEmbedding.trans f, congrArg (SimpleGraph.comap e) he⟩
 
 end ErdosHajnal

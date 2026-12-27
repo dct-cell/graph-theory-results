@@ -15,7 +15,3 @@ moreLeanArgs = ["-DwarningAsError=true"]
 [[lean_lib]]
 name = "LongHoles"
 moreLeanArgs = ["-DwarningAsError=true"]
-
-[[lean_lib]]
-name = "Six"
-moreLeanArgs = ["-DwarningAsError=true"]

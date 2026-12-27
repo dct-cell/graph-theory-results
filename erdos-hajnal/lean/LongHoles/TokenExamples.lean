@@ -8,8 +8,7 @@ public import Mathlib.Tactic.FinCases
 /-!
 # Three tokens on a cycle
 
-Three tokens can be permuted cyclically on every cycle of length at least seven. On the cycle of
-length six no token can move at all.
+Three tokens can be permuted cyclically on every cycle of length at least seven.
 -/
 
 open SimpleGraph
@@ -145,44 +144,5 @@ theorem cycle_tokensRotate {n : ℕ} (hn : 7 ≤ n) : TokensRotate (cycleGraph n
   · exact apart_mk (ne _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega))
       (ne _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega))
       (ne _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega))
-
-/-- Adjacency on the cycle of length six as a Boolean function. -/
-def near (x y : Fin 6) : Bool := (x - y).val == 1 || (y - x).val == 1
-
-theorem near_iff (x y : Fin 6) : (cycleGraph 6).Adj x y ↔ near x y = true := by
-  rw [cycleGraph_adj', near, Bool.or_eq_true, beq_iff_eq, beq_iff_eq]
-
-/-- On the cycle of length six no token can move, so three tokens cannot be permuted. -/
-theorem not_tokensRotate_six : ¬ TokensRotate (cycleGraph 6) := by
-  rintro ⟨t, ht, hr⟩
-  have key : ∀ x x' y z : Fin 6, (x ≠ y ∧ ¬ (cycleGraph 6).Adj x y) →
-      (x ≠ z ∧ ¬ (cycleGraph 6).Adj x z) → (y ≠ z ∧ ¬ (cycleGraph 6).Adj y z) →
-      (cycleGraph 6).Adj x x' → (x' ≠ y ∧ ¬ (cycleGraph 6).Adj x' y) →
-      ¬ (x' ≠ z ∧ ¬ (cycleGraph 6).Adj x' z) := by
-    have table : ∀ x x' y z : Fin 6, ((x != y && !near x y) && (x != z && !near x z) &&
-        (y != z && !near y z) && near x x' && (x' != y && !near x' y) &&
-        (x' != z && !near x' z)) = false := by decide
-    intro x x' y z h1 h2 h3 h4 h5 h6
-    have h := table x x' y z
-    simp only [near_iff] at h1 h2 h3 h4 h5 h6
-    simp [h1, h2, h3, h4, h5, h6] at h
-  have fix : ∀ u, Relation.ReflTransGen (Move (cycleGraph 6)) t u → u = t := by
-    intro u hu
-    induction hu with
-    | refl => rfl
-    | tail _ hm ih =>
-      exfalso
-      subst ih
-      obtain ⟨hu', i, hi, hj⟩ := hm
-      have k1 : i + 1 ≠ i := by fin_cases i <;> decide
-      have k2 : i + 2 ≠ i := by fin_cases i <;> decide
-      have k3 : i + 1 ≠ i + 2 := by fin_cases i <;> decide
-      have a1 := hu' _ _ k1.symm
-      have a2 := hu' _ _ k2.symm
-      rw [hj _ k1] at a1
-      rw [hj _ k2] at a2
-      exact key _ _ _ _ (ht _ _ k1.symm) (ht _ _ k2.symm) (ht _ _ k3) hi a1 a2
-  have h := congrFun (fix _ hr) 0
-  exact (ht 1 0 (by decide)).1 h
 
 end LongHoles

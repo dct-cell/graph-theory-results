@@ -11,10 +11,6 @@ Run with `lake env lean Audit.lean`. -/
 #print axioms ErdosHajnal.corollary_1_3_cycles
 #print axioms ErdosHajnal.corollary_1_3_trees
 #print axioms ErdosHajnal.no_polynomial_bound
-#print axioms ErdosHajnal.six_cycle_no_rotation
-#print axioms ErdosHajnal.six_cycle_and_S222
-#print axioms ErdosHajnal.six_cycle_fails
-#print axioms ErdosHajnal.S222_fails
 
 open Lean in
 set_option maxHeartbeats 0 in
@@ -25,7 +21,7 @@ run_cmd do
   for (n, info) in env.constants.toList do
     let some i := env.getModuleIdxFor? n | continue
     let source := env.header.moduleNames[i.toNat]!
-    unless [`ErdosHajnal, `LongHoles, `Six].any (·.isPrefixOf source) do continue
+    unless [`ErdosHajnal, `LongHoles].any (·.isPrefixOf source) do continue
     if let .axiomInfo _ := info then throwError m!"Local axiom {n}"
     if let .thmInfo _ := info then
       count := count + 1
