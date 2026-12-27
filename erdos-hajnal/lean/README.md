@@ -71,7 +71,7 @@ paper, and its proof uses a different construction.
 every sufficiently large $n$ there is an $n$-vertex graph $G$ with
 
 $$
-\alpha(G)\le K\qquad\text{and}\qquad\omega(G)<n^{\varepsilon}
+\alpha(G)\le K\qquad\text{and}\qquad\omega(G)\lt n^{\varepsilon}
 $$
 
 that has no induced cycle of length at least six.
