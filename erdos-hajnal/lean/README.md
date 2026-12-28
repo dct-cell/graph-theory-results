@@ -116,4 +116,4 @@ runs all checks. It also compares `conjecture_1_1_false` with the statement in
 [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/d3dbc6f0a6e87ee69238d653b045db30ca5a6c63/FormalConjectures/ErdosProblems/61.lean)
 and replays the proofs with `leanchecker`.
 
-OpenAI Codex and Claude assisted with the formalization.
+OpenAI Codex assisted with the formalization.
