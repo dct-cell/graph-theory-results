@@ -6,9 +6,9 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Tactic.Ring
 
 /-!
-# Counting the vertices of `W₁` (Section 4.4)
+# Counting the vertices of `W₁` (proof of Proposition 3.3)
 
-Let `A₁, …, A_t` be disjoint sets of coordinates. By Lemma 4.3 every vertex of `W₁` is assigned one
+Let `A₁, …, A_t` be disjoint sets of coordinates. By Lemma 4.4 every vertex of `W₁` is assigned one
 coordinate `j` for each `A_i` such that, among the vertices assigned `j`, fixing the coordinates on
 `A_i \ {j}` leaves fewer than `B` values of `x j`. We discard the vertices with an exceptional value
 and group the others into classes according to their assigned coordinates. The coordinates of the
@@ -93,7 +93,7 @@ def exceptional (V : Finset (Fin d → Fin m)) (A : Finset (Fin d)) (j : Fin d) 
 section Assigned
 
 /-! In this section `V` is the set of vertices assigned `j` for `A`, and `hV` is the conclusion of
-Lemma 4.3. -/
+Lemma 4.4. -/
 
 variable (hB : 0 < B)
   (hV : ∀ z : Fin d → Fin m, #({x ∈ V | ∀ l ∈ A.erase j, x l = z l}.image fun x => x j) < B)
@@ -208,9 +208,10 @@ lemma two_orders {A : Fin t → Finset (Fin d)} {s : Fin t → Fin d}
       _ ≤ m ^ #(A i) * m ^ (2 * #(T \ A i)) * (m ^ #(A i) * choicesOn U Tᶜ) := by gcongr
       _ = _ := by ring
 
-/-- The last display of Section 4.4, squared: `|W₀| / 2 ≤ d ^ t * m ^ d * (B ^ (-2)) ^ (t / 2)`.
+/-- The last display in the proof of Proposition 3.3, squared:
+`|W₀| / 2 ≤ d ^ t * m ^ d * (B ^ (-2)) ^ (t / 2)`.
 Here `σ i x` is the coordinate assigned to `x` for `A i`, `hσI` and `hσ` are the conclusion of
-Lemma 4.3, and `hfreq` is Proposition 4.1(b). -/
+Lemma 4.4, and `hfreq` is Proposition 4.2(b). -/
 theorem card_sq_le {I : Finset (Fin d)} {A : Fin t → Finset (Fin d)}
     {σ : Fin t → (Fin d → Fin m) → Fin d} {W₀ W₁ : Finset (Fin d → Fin m)}
     (hA : Pairwise (Disjoint on A)) (hσI : ∀ i, ∀ x ∈ W₁, σ i x ∉ I)

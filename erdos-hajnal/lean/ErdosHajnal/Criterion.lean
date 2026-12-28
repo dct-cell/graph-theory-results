@@ -43,7 +43,7 @@ def Ordered (A B C : Finset (Fin d)) : Prop :=
 variable {V : Finset (Word d m)} {G : SimpleGraph ↥V} {Q : Type*}
   {f : Finset (Fin d) → ↥V → Fin d → Q}
 
-/-- Condition (2.1). -/
+/-- Condition (2). -/
 def Separates (G : SimpleGraph ↥V) (f : Finset (Fin d) → ↥V → Fin d → Q) : Prop :=
   ∀ x y : ↥V, x ≠ y → ¬ G.Adj x y → ∀ j ∉ agree x.1 y.1,
     f (agree x.1 y.1) x j ≠ f (agree x.1 y.1) y j
@@ -81,7 +81,7 @@ theorem slide_relation (h1 : CondOne G) (h2 : CondTwo G f) {u u' v w : ↥V} (hu
     · exact Or.inr h'
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> rcases hb with hb | hb <;> order
 
-/-- `S(x, y) = S(x, z) ⊊ S(y, z)`, see (2.2). -/
+/-- `S(x, y) = S(x, z) ⊊ S(y, z)`, see (3). -/
 def Strict (x y z : ↥V) : Prop :=
   agree x.1 y.1 = agree x.1 z.1 ∧ agree x.1 z.1 ⊂ agree y.1 z.1
 
@@ -94,7 +94,7 @@ theorem Strict.not {x y z : ↥V} (h : Strict x y z) : ¬ Strict y z x := by
   rw [h', agree_comm y.1 x.1, h.1] at this
   exact this.ne rfl
 
-/-- (2.2) is preserved if the token at `x` moves. -/
+/-- (3) is preserved if the token at `x` moves. -/
 theorem Strict.move_first (h1 : CondOne G) (h2 : CondTwo G f) {x x' y z : ↥V} (h : Strict x y z)
     (hx : G.Adj x x') (xy : Free G x y) (xz : Free G x z) (yz : Free G y z)
     (xy' : Free G x' y) (xz' : Free G x' z) : Strict x' y z := by
@@ -108,7 +108,7 @@ theorem Strict.move_first (h1 : CondOne G) (h2 : CondTwo G f) {x x' y z : ↥V} 
   · exact absurd h a.ne
   · exact absurd h b.ne
 
-/-- (2.2) is preserved if the token at `y` moves. -/
+/-- (3) is preserved if the token at `y` moves. -/
 theorem Strict.move_second (h1 : CondOne G) (h2 : CondTwo G f) {x y y' z : ↥V} (h : Strict x y z)
     (hy : G.Adj y y') (xy : Free G x y) (xz : Free G x z) (yz : Free G y z)
     (xy' : Free G x y') (yz' : Free G y' z) : Strict x y' z := by
@@ -138,7 +138,7 @@ theorem flat_slide (h1 : CondOne G) (h2 : CondTwo G f) {S : Finset (Fin d)} {x x
 theorem no_rotation (h0 : Separates G f) (h1 : CondOne G) (h2 : CondTwo G f) :
     ¬ AdmitsRotation G := by
   rintro ⟨t, ht, hr⟩
-  -- if (2.2) holds at the beginning, then the token at `x` is always the same
+  -- if (3) holds at the beginning, then the token at `x` is always the same
   have key : ∀ k : Fin 3, ∀ u, Relation.ReflTransGen (Slide G) t u →
       Placed G u ∧
         (Strict (t k) (t (k + 1)) (t (k + 2)) → Strict (u k) (u (k + 1)) (u (k + 2))) := by

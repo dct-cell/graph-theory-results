@@ -105,7 +105,7 @@ theorem q_pos (ha : 0 < a) : 0 < q a := by
   unfold q
   positivity
 
-/-- `q^(3a+1) < m`. -/
+/-- Lemma 4.1: `q^(3a+1) < m`. -/
 theorem q_pow_lt (ha : Large a) : q a ^ (3 * a + 1) < len a := by
   refine lt_of_le_of_lt (Nat.pow_le_pow_left (q_le a) _) ?_
   rw [← pow_mul]
@@ -140,7 +140,7 @@ theorem classes_le (ha : Large a) :
     _ ≤ a ^ 92 := Nat.pow_le_pow_right ha.pos (by norm_num)
     _ ≤ 40 * a ^ 92 := by omega
 
-/-- The inequality (4.3). -/
+/-- The inequality (10). -/
 theorem images_lt (ha : Large a) :
     q a ^ (dim a * ((3 * a + 1) * (3 * a + 9).choose 9) + 1) < B a := by
   refine lt_of_le_of_lt (Nat.pow_le_pow_left (q_le a) _) ?_
@@ -163,7 +163,7 @@ theorem images_lt (ha : Large a) :
 theorem sqrt_len (a : ℕ) : (2 ^ (20 * a ^ 92)) ^ 2 = len a := by
   unfold len; rw [← pow_mul]; congr 1; ring
 
-/-- The number of vertices lost in the proof of Proposition 4.1 is small. -/
+/-- The number of vertices lost in the proof of Proposition 4.2 is small. -/
 theorem loss_le (ha : Large a) : 8 * dim a ^ 9 * B a * 2 ^ (20 * a ^ 92) ≤ len a ^ 2 := by
   have h1 : 8 * dim a ^ 9 ≤ 2 ^ (12 * lam a) := by
     calc
@@ -184,7 +184,7 @@ theorem loss_le (ha : Large a) : 8 * dim a ^ 9 * B a * 2 ^ (20 * a ^ 92) ≤ len
       omega
     _ = len a ^ 2 := by unfold len; rw [← pow_mul]
 
-/-- A lower bound for the expectation of `|F|` in the proof of Lemma 4.3. -/
+/-- A lower bound for the expectation of `|F|` in the proof of Lemma 4.4. -/
 theorem expected_le (ha : Large a) {i : ℕ} (hi : i ≤ 3 * a) :
     2 * (i + 9).choose 9 * (1000 * a ^ 44) ≤ (a ^ 6).choose 9 := by
   have h1 : (i + 9).choose 9 ≤ (12 * a) ^ 9 :=
@@ -224,8 +224,8 @@ theorem exists_root (a : ℕ) (hd : 0 < dim a) :
   rw [hk] at hspec
   exact ⟨k, not_lt.1 (Nat.find_min h (by omega)), hspec⟩
 
-/-- The union bound in the proof of Lemma 4.3. There are `g ≤ 2^(3d)` choices of `I, A, j` and
-at most `i ≤ d^9` sets in `F`, the tuple (4.2) without one entry takes at most `n ≤ B / q` values,
+/-- The union bound in the proof of Lemma 4.4. There are `g ≤ 2^(3d)` choices of `I, A, j` and
+at most `i ≤ d^9` sets in `F`, the tuple (9) without one entry takes at most `n ≤ B / q` values,
 and each of the `B` vertices is assigned `j` for `a^36` sets. -/
 theorem union_lt (ha : Large a) {g i n k : ℕ} (hg : g ≤ 2 ^ (3 * dim a)) (hi : i ≤ dim a ^ 9)
     (hn : n * q a ≤ B a) (hk : k ^ (2 * dim a) ≤ q a ^ (2 * dim a - 1)) :
@@ -328,8 +328,8 @@ theorem exceptional_le (ha : Large a) :
     _ ≤ B a * B a ^ 2 * B a := by gcongr
     _ = _ := by ring
 
-/-- The contradiction at the end of Section 4.4, with squares: `d^t m^(d-5a/2)` is smaller than
-`m^(d-2a-1/2) / 2`. -/
+/-- The contradiction at the end of the proof of Proposition 3.3, with squares: `d^t m^(d-5a/2)` is
+smaller than `m^(d-2a-1/2) / 2`. -/
 theorem final_lt (ha : Large a) {w w₀ : ℕ} (hw : len a ^ (dim a - 2 * a) ≤ w)
     (hw₀ : w ^ 2 ≤ len a * w₀ ^ 2) :
     (2 * dim a ^ (100 * a ^ 2)) ^ 2 * len a ^ (2 * dim a) <

@@ -6,7 +6,7 @@ public import ErdosHajnal.NineSets
 public import ErdosHajnal.UnionBound
 
 /-!
-# From adjacency to restrictions on coordinates (Lemma 4.3)
+# From adjacency to restrictions on coordinates (Lemma 4.4)
 -/
 
 @[expose] public section
@@ -17,7 +17,7 @@ namespace ErdosHajnal
 
 variable {a : ℕ}
 
-/-- The hypothesis of Lemma 4.3 on the set `U`: the vertices agree on `I`, and two vertices with
+/-- The hypothesis of Lemma 4.4 on the set `U`: the vertices agree on `I`, and two vertices with
 `S(x, y) = I ∪ J` for a nine-element set `J ⊆ A` are adjacent in `G₀`. -/
 def Admissible (c : Choice a) (I A : Finset (Fin (dim a))) (U : Finset (Word (dim a) (len a))) :
     Prop :=
@@ -96,7 +96,7 @@ theorem exists_assignment_one (ha : Large a) (c : Choice a) {I A J : Finset (Fin
       ∀ j z, #(line (E.filter fun u => σ u = j) j z) ≤ k := by
     intro E
     by_cases h : NoTranslates E
-    · obtain ⟨σ, hσ⟩ := lemma_4_2 (by omega) (Nat.pow_pos (by omega)) hDcard hk E h
+    · obtain ⟨σ, hσ⟩ := lemma_4_3 (by omega) (Nat.pow_pos (by omega)) hDcard hk E h
       exact ⟨σ, fun _ => hσ⟩
     · exact ⟨fun _ => Classical.arbitrary D, fun h' => absurd h' h⟩
   choose σ hσ using hσ
@@ -135,7 +135,7 @@ variable (ha : 0 < a) (K : Finset (Fin (dim a)) → Finset (Fin (dim a)))
 /-- The nine-element subsets of `[d]`. -/
 abbrev Nine (a : ℕ) := ↥((univ : Finset (Fin (dim a))).powersetCard 9)
 
-/-- The tuple (4.2) for `S = I ∪ J`, where the `j`th entry of `f_S(x)` is omitted. -/
+/-- The tuple (9) for `S = I ∪ J`, where the `j`th entry of `f_S(x)` is omitted. -/
 noncomputable def omitted (F : Slot a → ↥(box a)) (I J : Finset (Fin (dim a))) (j : Fin (dim a))
     (x : Word (dim a) (len a)) : Choice.Tuples (I ∪ J) := fun p i =>
   if p.1 = (#I + 9, J) ∧ i = j then someVec ha else (ofArray ha K hK F).tuple (I ∪ J) x p i
@@ -197,8 +197,8 @@ noncomputable def scheme (n : ℕ) [NeZero n] : UnionBound.Scheme (Slot a) ↥(b
 
 end Array
 
-/-- **Lemma 4.3.** -/
-theorem lemma_4_3 (ha : Large a) : ∃ c : Choice a, ∀ I A : Finset (Fin (dim a)), Disjoint I A →
+/-- **Lemma 4.4.** -/
+theorem lemma_4_4 (ha : Large a) : ∃ c : Choice a, ∀ I A : Finset (Fin (dim a)), Disjoint I A →
     #I ≤ 3 * a → #A = a ^ 6 → ∀ U : Finset (Word (dim a) (len a)), Admissible c I A U →
     ∃ σ : Word (dim a) (len a) → Fin (dim a), (∀ x ∈ U, σ x ∉ I) ∧
       ∀ j, ∀ z : Word (dim a) (len a),

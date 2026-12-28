@@ -3,7 +3,7 @@ module
 public import ErdosHajnal.Classes
 
 /-!
-# A large common neighbourhood (Proposition 4.1)
+# A large common neighbourhood (Proposition 4.2)
 -/
 
 @[expose] public section
@@ -93,9 +93,9 @@ theorem card_fixed_le (ha : 0 < a) {i w w₀ : ℕ} (hi : i ≤ dim a)
   have h5 := Nat.mul_le_mul_left (i - 2 * a) (show 10 ≤ 10 * a by omega)
   omega
 
-/-- **Proposition 4.1.** The set `V` plays no role in the proof, so `W` is any subset of
+/-- **Proposition 4.2.** The set `V` plays no role in the proof, so `W` is any subset of
 `[m]^d`. -/
-theorem proposition_4_1 (ha : Large a) (c : Choice a) (W : Finset (Word (dim a) (len a)))
+theorem proposition_4_2 (ha : Large a) (c : Choice a) (W : Finset (Word (dim a) (len a)))
     (hW : len a ^ (dim a - 2 * a) ≤ #W)
     (hdeg : ∀ x ∈ W, len a ^ 11 * #(W.filter fun y => y ≠ x ∧ ¬ (G₀ a c.f).Adj x y) < #W) :
     ∃ I : Finset (Fin (dim a)), #I ≤ 3 * a ∧ ∃ W₀ ⊆ W, ∃ W₁ ⊆ W₀,

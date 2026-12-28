@@ -7,7 +7,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Tactic.Ring
 
 /-!
-# The union bound in the proof of Lemma 4.3
+# The union bound in the proof of Lemma 4.4
 
 The values of the random maps form an array `f : Ω → Q`. A certificate consists of the choices over
 which the union bound is taken: the sets `I, A` and the coordinate `j`, the subsets of `Q`, the `B`
@@ -106,7 +106,7 @@ variable {G I X Z W : Type*}
 index `i` is a nine-element set `J`. It is active if `I` and `A` are disjoint, `#I ≤ 3 * a`, the set
 `S = I ∪ J` is in `F` and `j ∉ S`. A word `w` is a vertex `x` with the letter `x j`. The slot of
 `g`, `i` and a letter `u` contains the value of `f_S(x)_j` for `x j = u`, and `view f g i w` stands
-for the remaining entries of (4.2), which do not depend on the values at the active slots. -/
+for the remaining entries of (9), which do not depend on the values at the active slots. -/
 structure Scheme (Ω Q G I X Z W : Type*) where
   letter : G → W → X
   active : G → I → Prop

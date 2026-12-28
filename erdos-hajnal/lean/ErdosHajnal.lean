@@ -33,7 +33,7 @@ def Conjecture_1_1 {α : Type u} (H : SimpleGraph α) : Prop :=
     (¬ ∃ f : α ↪ Fin n, H = G.comap f) →
     (G.indepNum : ℝ) ≥ (n : ℝ) ^ c ∨ (G.cliqueNum : ℝ) ≥ (n : ℝ) ^ c
 
-/-- The bound (1.1) in Theorem 1.2 is `n ^ o(1)`: for large `n` it is smaller than `n ^ c`, for
+/-- The bound (1) in Theorem 1.2 is `n ^ o(1)`: for large `n` it is smaller than `n ^ c`, for
 every fixed `c > 0`. -/
 theorem bound_lt_rpow {c : ℝ} (hc : 0 < c) :
     ∀ᶠ n : ℕ in atTop, Real.exp (Real.log n ^ (99 / 100 : ℝ)) < (n : ℝ) ^ c := by

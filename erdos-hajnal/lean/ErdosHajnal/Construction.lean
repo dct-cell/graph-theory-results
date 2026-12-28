@@ -56,12 +56,13 @@ theorem not_adj_iff {f : Maps d m Q} {x y : Word d m} (h : x ≠ y) :
 /-- The squared Euclidean norm. -/
 def normSq (v : Fin e → ℤ) : ℤ := ∑ i, v i ^ 2
 
-/-- The quantities (3.2) are independent of `x ∈ V`. -/
+/-- The quantities (5) are independent of `x ∈ V`. -/
 def OnSpheres (a : ℕ) (f : Maps d m Q) (V : Finset (Word d m)) : Prop :=
   ∀ S : Finset (Fin d), 9 ≤ #S → #S ≤ 3 * a + 9 → ∀ j l, j < l → ∀ x ∈ V, ∀ y ∈ V,
     normSq (f.app S x j + f.app S x l : Fin e → ℤ) = normSq (f.app S y j + f.app S y l : Fin e → ℤ)
 
-/-- Step 2 of Construction 3.1: `V` is a largest set on which the quantities (3.2) are constant. -/
+/-- Step 2 of Construction 3.1: `V` is a largest class, that is, a largest set on which the
+quantities (5) are constant. -/
 def IsLargest (a : ℕ) (f : Maps d m Q) (V : Finset (Word d m)) : Prop :=
   OnSpheres a f V ∧ ∀ V', OnSpheres a f V' → #V' ≤ #V
 
@@ -97,7 +98,7 @@ theorem slide_G₀ {u u' v : Word d m} (huu : (G₀ a f).Adj u u') (uv : Special
   rw [← hS] at a1 a2 a3 hs ⊢
   have huS : ∀ j ∈ S, u j = u' j := fun j hj =>
     (mem_agree.1 (hS ▸ hj)).trans (mem_agree.1 (hs hj)).symm
-  -- (3.3)
+  -- (6)
   have small : ∀ R, R ⊂ S → 9 ≤ #R → f.app R u = f.app R u' := fun R hR h9 =>
     (a2 R hR h9).trans (b2 R (hR.trans_le hs) h9).symm
   -- the common difference of `u, u'` is `w - w'`, where `w' = 0` if `S ≠ S(u', v)`

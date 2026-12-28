@@ -8,7 +8,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Powerset
 
 /-!
-# The choice of the sets `K(S)` in the proof of Lemma 4.3
+# The choice of the sets `K(S)` in the proof of Lemma 4.4
 
 The Chernoff bound is proved by counting. Give a choice of the sets `K(S)` the weight `2 ^ (-h)`,
 where `h` is the number of `J` with `K(I ∪ J) = J`.
@@ -165,7 +165,7 @@ theorem card_bad_le {I A : Finset (Fin d)} (hIA : Disjoint I A) (θ s c : ℕ)
 
 variable {a : ℕ}
 
-/-- The choice of the sets `K(S)` in the proof of Lemma 4.3. The family `F` has `Ω(a^45)` sets, but
+/-- The choice of the sets `K(S)` in the proof of Lemma 4.4. The family `F` has `Ω(a^45)` sets, but
 we only need that it has at least `d a^36 = 200 a^44`. -/
 theorem exists_K (ha : Large a) : ∃ K : Finset (Fin (dim a)) → Finset (Fin (dim a)),
     (∀ S, 9 ≤ #S → K S ∈ S.powersetCard 9) ∧

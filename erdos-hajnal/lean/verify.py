@@ -19,7 +19,7 @@ ROOTS = ["ErdosHajnal." + key for key in (
     "theorem_1_2", "conjecture_1_1_false", "rotation_fails", "rotation_fails_compl",
     "corollary_1_3_cycles", "corollary_1_3_trees", "no_polynomial_bound",
     "proposition_2_1", "lemma_3_2", "proposition_3_3", "lemma_3_4",
-    "proposition_4_1", "lemma_4_2", "lemma_4_3")] + ["SixCycle." + key for key in (
+    "proposition_4_2", "lemma_4_3", "lemma_4_4")] + ["SixCycle." + key for key in (
     "no_long_cycle", "conjecture_fails", "not_admitsRotation")]
 
 

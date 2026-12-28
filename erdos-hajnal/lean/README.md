@@ -44,8 +44,9 @@ large $n$.
 ## Proof
 
 The files in [ErdosHajnal](ErdosHajnal/) follow the paper section by section.
-Random choices are replaced by counting. In Section 4.4 the bounds for the two
-orders are multiplied, whereas the paper takes the better one.
+Random choices are replaced by counting. At the end of the proof of
+Proposition 3.3 the bounds for the two orders are multiplied, whereas the paper
+takes the better one.
 
 | Paper | File | Declaration |
 | --- | --- | --- |
@@ -55,17 +56,17 @@ orders are multiplied, whereas the paper takes the better one.
 | Construction 3.1, Lemma 3.2 | [Construction](ErdosHajnal/Construction.lean) | `G₀`, `G₁`, `lemma_3_2` |
 | Proposition 3.3 | [Degree](ErdosHajnal/Degree.lean) | `proposition_3_3` |
 | Lemma 3.4 and the random subset | [Cliques](ErdosHajnal/Cliques.lean) | `lemma_3_4`, `exists_subset_clique_lt` |
-| Section 4.1 | [Classes](ErdosHajnal/Classes.lean) | `Choice` |
-| Proposition 4.1 | [Neighbourhood](ErdosHajnal/Neighbourhood.lean) | `proposition_4_1` |
-| Lemma 4.2 | [Assignment](ErdosHajnal/Assignment.lean) | `lemma_4_2` |
-| Lemma 4.3 | [Restriction](ErdosHajnal/Restriction.lean) | `lemma_4_3` |
-| Section 4.4 | [TwoOrders](ErdosHajnal/TwoOrders.lean), [Degree](ErdosHajnal/Degree.lean) | `degree_estimate` |
+| Condition (8), Lemma 4.1 | [Classes](ErdosHajnal/Classes.lean), [Parameters](ErdosHajnal/Parameters.lean) | `Choice`, `Choice.card_largest`, `Choice.card_tuples`, `q_pow_lt` |
+| Proposition 4.2 | [Neighbourhood](ErdosHajnal/Neighbourhood.lean) | `proposition_4_2` |
+| Lemma 4.3 | [Assignment](ErdosHajnal/Assignment.lean) | `lemma_4_3` |
+| Lemma 4.4 | [Restriction](ErdosHajnal/Restriction.lean) | `lemma_4_4` |
+| Proof of Proposition 3.3 | [TwoOrders](ErdosHajnal/TwoOrders.lean), [Degree](ErdosHajnal/Degree.lean) | `degree_estimate` |
 
 ## The six-cycle
 
-The cycle $C_6$ admits no rotation, so Theorem 1.2 does not apply to it, but
-the conjecture is false for $C_6$ as well. This result is not part of the
-paper, and its proof uses a different construction.
+The cycle $C_6$ admits no rotation, so Theorem 1.2 does not apply to it. The
+conjecture is false for $C_6$ as well. The paper states this in its closing
+remark and omits the proof, which is given here.
 
 **Theorem.** For every $\varepsilon>0$ there is a constant $K$ such that for
 every sufficiently large $n$ there is an $n$-vertex graph $G$ with

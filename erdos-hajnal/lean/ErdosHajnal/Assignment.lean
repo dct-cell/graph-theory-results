@@ -10,7 +10,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Tactic.Ring
 
 /-!
-# Restricting one entry of a tuple (Lemma 4.2)
+# Restricting one entry of a tuple (Lemma 4.3)
 -/
 
 @[expose] public section
@@ -51,7 +51,7 @@ theorem card_with_zero (N : ℕ) (hN : 0 < N) :
   · rw [ite_eq_right (ne_of_mem_erase hi), card_univ, Fintype.card_fin]
   · rw [card_erase_of_mem (mem_univ j)]
 
-/-- The first inequality in (4.4). -/
+/-- The first inequality in (11). -/
 theorem card_noTranslates [Nonempty D] (hN : 0 < N) (E : Finset (D → ↥(Cube N e)))
     (hE : NoTranslates E) : #E ≤ (Fintype.card D * N ^ (Fintype.card D - 1)) ^ e := by
   -- the least value of the component `c`
@@ -164,8 +164,8 @@ theorem exists_assignment [Nonempty D] {k : ℕ} (E : Finset (D → α))
     replace huj := (ite_eq_right hnot).symm.trans huj
     exact mem_filter.2 ⟨mem_filter.2 ⟨mem_sdiff.2 ⟨huE, hnot⟩, huj⟩, huz⟩
 
-/-- The numerical part of (4.4), with `N = d ^ 5` and `q = N ^ e`. -/
-theorem bound_4_4 {d s e K : ℕ} (hd : 2 ≤ d) (he : 0 < e) (hs : 0 < s) (hsd : s ≤ d)
+/-- The numerical part of (11), with `N = d ^ 5` and `q = N ^ e`. -/
+theorem card_bound_lt {d s e K : ℕ} (hd : 2 ≤ d) (he : 0 < e) (hs : 0 < s) (hsd : s ≤ d)
     (hK : ((d ^ 5) ^ e) ^ (2 * d - 1) < K ^ (2 * d)) :
     (s * (d ^ 5) ^ (s - 1)) ^ e < K ^ s := by
   have hs5 : s ^ 5 ≤ d ^ 5 := Nat.pow_le_pow_left hsd 5
@@ -193,10 +193,10 @@ theorem bound_4_4 {d s e K : ℕ} (hd : 2 ≤ d) (he : 0 < e) (hs : 0 < s) (hsd 
     _ < (K ^ (2 * d)) ^ (5 * s) := Nat.pow_lt_pow_left hK (by omega)
     _ = (K ^ s) ^ (10 * d) := by ring
 
-/-- **Lemma 4.2.** Here `Q = [d^5]^e`, the set `D` has at most `d` elements, and `k` is an integer
+/-- **Lemma 4.3.** Here `Q = [d^5]^e`, the set `D` has at most `d` elements, and `k` is an integer
 with `q^(1-1/(2d)) < k + 1`. In the paper `e = d^9`, and `k` is the integer part of
 `q^(1-1/(2d))`. -/
-theorem lemma_4_2 [Nonempty D] {d k : ℕ} (hd : 2 ≤ d) (he : 0 < e) (hD : Fintype.card D ≤ d)
+theorem lemma_4_3 [Nonempty D] {d k : ℕ} (hd : 2 ≤ d) (he : 0 < e) (hD : Fintype.card D ≤ d)
     (hk : ((d ^ 5) ^ e) ^ (2 * d - 1) < (k + 1) ^ (2 * d)) (E : Finset (D → ↥(Cube (d ^ 5) e)))
     (hE : NoTranslates E) :
     ∃ σ : (D → ↥(Cube (d ^ 5) e)) → D, ∀ j z, #(line (E.filter fun u => σ u = j) j z) ≤ k := by
@@ -205,6 +205,6 @@ theorem lemma_4_2 [Nonempty D] {d k : ℕ} (hd : 2 ≤ d) (he : 0 < e) (hD : Fin
   have h1 := pow_le_of_lines (K := k + 1) E' hne fun u hu j => hall j u hu
   have h2 := card_noTranslates (Nat.pow_pos (by omega)) E'
     fun u hu v hv => hE u (hE' hu) v (hE' hv)
-  exact (h1.trans h2).not_gt (bound_4_4 hd he Fintype.card_pos hD hk)
+  exact (h1.trans h2).not_gt (card_bound_lt hd he Fintype.card_pos hD hk)
 
 end ErdosHajnal

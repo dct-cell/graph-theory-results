@@ -27,7 +27,7 @@ theorem box_nonempty {a : ℕ} (ha : 0 < a) : (box a).Nonempty := by
   exact q_pos ha
 
 /-- The choices of Section 4.1: a nine-element subset `K(S)` of every set `S` with at least nine
-elements, and maps depending only on the pair `(|S|, K(S))`, see (4.1). -/
+elements, and maps depending only on the pair `(|S|, K(S))`, see (8). -/
 structure Choice (a : ℕ) where
   K : Finset (Fin (dim a)) → Finset (Fin (dim a))
   K_mem : ∀ S, 9 ≤ #S → K S ∈ S.powersetCard 9
@@ -40,7 +40,7 @@ variable {a : ℕ} (c : Choice a)
 /-- The maps `f_S`. -/
 def f : Maps (dim a) (len a) (box a) := fun S => c.g #S (c.K S)
 
-/-- (4.1) -/
+/-- Condition (8). -/
 theorem f_eq {S S' : Finset (Fin (dim a))} (h : #S = #S') (h' : c.K S = c.K S') :
     c.f S = c.f S' := by unfold f; rw [h, h']
 
@@ -52,7 +52,7 @@ def pairs (S : Finset (Fin (dim a))) : Finset (ℕ × Finset (Fin (dim a))) :=
 /-- The possible values of `Choice.tuple`. -/
 abbrev Tuples (S : Finset (Fin (dim a))) := ↥(pairs S) → Fin (dim a) → ↥(box a)
 
-/-- The tuple (4.2), with one entry for each of the pairs above. By (4.1) it determines `f_R(x)` for
+/-- The tuple (9), with one entry for each of the pairs above. By (8) it determines `f_R(x)` for
 all `R ⊆ S` with at least nine elements. -/
 def tuple (S : Finset (Fin (dim a))) (x : Word (dim a) (len a)) : Tuples S :=
   fun p j => c.g p.1.1 p.1.2 j (x j)
@@ -71,7 +71,7 @@ theorem app_eq_of_tuple_eq {R S : Finset (Fin (dim a))} (hR : R ⊆ S) (h9 : 9 �
   have hR' := (card_le_card hR).trans hS
   rw [c.tuple_apply hR h9 hR', c.tuple_apply hR h9 hR', h]
 
-/-- (4.3): the tuple (4.2) takes fewer than `B / q` values. -/
+/-- Lemma 4.1: the tuple (9) takes fewer than `B / q` values. -/
 theorem card_tuples (ha : Large a) {S : Finset (Fin (dim a))} (hS : #S ≤ 3 * a + 9) :
     Fintype.card (Tuples S) * q a < B a := by
   rw [Fintype.card_fun, Fintype.card_fun, Fintype.card_coe, Fintype.card_coe, Fintype.card_fin,
@@ -81,7 +81,7 @@ theorem card_tuples (ha : Large a) {S : Finset (Fin (dim a))} (hS : #S ≤ 3 * a
   rw [pairs, card_product, Nat.card_Icc, card_powersetCard]
   exact Nat.mul_le_mul (by omega) (Nat.choose_le_choose _ hS)
 
-/-- The squared norms (3.2) are integers between `0` and `4 d^19`. -/
+/-- The squared norms (5) are integers between `0` and `4 d^19`. -/
 theorem normSq_mem (u v : ↥(box a)) :
     0 ≤ normSq (u + v : Fin (dim a ^ 9) → ℤ) ∧
       normSq (u + v : Fin (dim a ^ 9) → ℤ) ≤ ((4 * dim a ^ 19 : ℕ) : ℤ) := by
@@ -99,8 +99,8 @@ theorem normSq_mem (u v : ↥(box a)) :
   push_cast
   ring
 
-/-- The number of classes in Step 2 of Construction 3.1 is at most `m`. Hence a largest class
-has size at least `m^(d-1)`. -/
+/-- Lemma 4.1: a largest class in Step 2 of Construction 3.1 has size at least `m^(d-1)`, since
+there are at most `m` classes. -/
 theorem card_largest (ha : Large a) {V : Finset (Word (dim a) (len a))}
     (hV : IsLargest a c.f V) : len a ^ (dim a - 1) ≤ #V := by
   let κ := ↥(Icc 9 (3 * a + 9) ×ˢ (univ : Finset (Fin (dim a))).powersetCard 9) ×

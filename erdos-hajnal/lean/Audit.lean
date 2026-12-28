@@ -16,9 +16,9 @@ Run with `lake env lean Audit.lean`. -/
 #print axioms ErdosHajnal.lemma_3_2
 #print axioms ErdosHajnal.proposition_3_3
 #print axioms ErdosHajnal.lemma_3_4
-#print axioms ErdosHajnal.proposition_4_1
-#print axioms ErdosHajnal.lemma_4_2
+#print axioms ErdosHajnal.proposition_4_2
 #print axioms ErdosHajnal.lemma_4_3
+#print axioms ErdosHajnal.lemma_4_4
 #print axioms SixCycle.no_long_cycle
 #print axioms SixCycle.conjecture_fails
 #print axioms SixCycle.not_admitsRotation
